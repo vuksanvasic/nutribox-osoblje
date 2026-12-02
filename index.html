@@ -148,7 +148,6 @@ table.sch td button.tday{outline:2px solid var(--leaf)}
 .items .it.pl{grid-template-columns:1fr 84px 40px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
 .items .it.pl .nm{grid-column:1/-1}
 .items .it.pl:last-child{border-bottom:0;padding-bottom:0}
-@media(min-width:600px){.items .it.pl{grid-template-columns:1fr 110px 84px 40px;border:0;padding:0}.items .it.pl .nm{grid-column:auto}}
 .li.off{opacity:.55}
 .daypick{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .daypick button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 0;font-weight:700;font-size:12px;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
@@ -560,7 +559,7 @@ async function renderRaspored(){
   if(!S.calMonth) S.calMonth=today().slice(0,7)+'-01';
   if(S.sef && !S.schMode) S.schMode='plan';
   let h=`<section class="spread"><div><div class="eyebrow">Raspored</div><h1>${S.sef&&S.schMode==='plan'?'Pravljenje rasporeda':'Kalendar'}</h1></div></section>`;
-  if(S.sef) h+=`<div class="seg"><button type="button" data-sm="plan" aria-pressed="${S.schMode==='plan'}">Raspored po nedeljama</button><button type="button" data-sm="cal" aria-pressed="${S.schMode==='cal'}">Kalendar</button><button type="button" data-sm="abs" aria-pressed="${S.schMode==='abs'}">Odsustva${S.pendingLeave?` (${S.pendingLeave})`:''}</button></div>`;
+  if(S.sef) h+=`<div class="seg"><button type="button" data-sm="plan" aria-pressed="${S.schMode==='plan'}">Raspored</button><button type="button" data-sm="cal" aria-pressed="${S.schMode==='cal'}">Kalendar</button><button type="button" data-sm="abs" aria-pressed="${S.schMode==='abs'}">Odsustva${S.pendingLeave?` (${S.pendingLeave})`:''}</button></div>`;
   $('v-raspored').innerHTML=h+'<div id="rs-body" class="stack"></div>';
   if(S.sef && S.schMode==='plan') return renderPlan();
   if(S.sef && S.schMode==='abs') return renderAbs();
