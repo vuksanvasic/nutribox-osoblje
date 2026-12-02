@@ -107,13 +107,15 @@ table.t td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:to
 table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 /* kalendar */
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal .dh{font-size:11px;font-weight:700;color:var(--mut);text-align:center;padding:2px}
 .cal .d{min-height:62px;border-radius:12px;background:#fff;border:1px solid var(--line);padding:5px;font-size:11px;display:flex;flex-direction:column;gap:2px;cursor:pointer;text-align:left}
 .cal .d.o{opacity:.35}
 .cal .d.today{border:2px solid var(--g5)}
 .cal .d b{font-size:13px;color:var(--ink)}
 .cal .d .s{border-radius:6px;padding:1px 4px;font-weight:700;background:var(--g9);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .d{min-width:0;overflow:hidden}
+@media(max-width:480px){.cal{gap:3px}.cal .d{min-height:56px;padding:4px 3px;border-radius:10px}.cal .d .s{font-size:9.5px;padding:1px 3px;border-radius:5px}.cal .dh{font-size:10px}}
 .cal .d .s.s2{background:var(--g5)} .cal .d .s.free{background:var(--leaf3);color:var(--g7)}
 .cal .d .s.go{background:var(--leaf);color:var(--g9)} .cal .d .s.sick{background:var(--badbg);color:var(--bad)}
 /* raspored šefa */
