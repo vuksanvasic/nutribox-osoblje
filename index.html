@@ -967,7 +967,6 @@ async function renderPodes(){
   $('qr-print').innerHTML=`<img src="logo.svg" alt="" style="height:22mm"><div style="font:700 28px var(--f)">Skeniraj u aplikaciji<br>za DOLAZAK i ODLAZAK</div>${svg}<div style="font-size:16px">Nutribox kuhinja</div>`;
   const ag=s.agencies||[], T=s.shift_templates||[];
   $('v-podes').innerHTML=`<section><div class="eyebrow">Podešavanja</div><h1>Administrator</h1></section>
-   <a class="card dark" href="magacin.html" style="text-decoration:none;flex-direction:row;align-items:center;gap:14px">${ico('box','lg')}<div style="flex:1"><h3>Magacin</h3><div class="muted">Stanje, fakture, popis, otpis, troškovi i prenos u glavni magacin — otvara se na računaru.</div></div>${ico('right')}</a>
    <div class="grid2">
    <section class="card"><h3>${ico('qr')} QR kod za zid u kuhinji</h3><div style="max-width:220px">${svg}</div><div class="muted">Odštampaj i zalepi pored ulaza u kuhinju. Ako neko pošalje sliku koda, napravi nov kod i stari odmah prestaje da važi.</div>
      <div class="row"><button class="btn" type="button" id="qr-print-btn">${ico('print')} Štampaj</button><button class="btn ghost" type="button" id="qr-new">Nov QR kod</button></div></section>
