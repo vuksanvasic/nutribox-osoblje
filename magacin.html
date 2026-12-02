@@ -70,6 +70,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:60
 .seg button[aria-pressed=true]{background:#fff;color:var(--g9);box-shadow:0 1px 3px rgba(18,60,50,.12)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .filters input,.filters select{width:auto;min-width:150px}
+.filters input[type=checkbox]{min-width:0;width:18px}
 .scroll{overflow-x:auto}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 table.t th{text-align:left;font-size:12px;color:var(--mut);font-weight:700;padding:8px 8px;border-bottom:1.5px solid var(--line);white-space:nowrap;position:sticky;top:0;background:#fff}
@@ -316,7 +317,7 @@ async function vStanje(){
     $('st-body').innerHTML=rows.length?`<table class="t"><thead><tr><th>Namirnica</th><th>Grupa</th><th class="n">Stanje</th><th class="n">Prosečna cena</th><th class="n">Vrednost</th><th class="n">Minimum</th><th>Poslednja promena</th><th></th></tr></thead>
      <tbody>${rows.map(s=>{ const low=s.min_qty!=null&&Number(s.qty)<Number(s.min_qty), neg=Number(s.qty)<-0.0001;
       return `<tr class="click ${neg?'neg':''}" data-card="${s.id}"><td><b>${esc(s.name)}</b></td><td class="muted">${GRP[s.grp]||''}</td><td class="n"><b>${fnum(s.qty,3)}</b> ${s.unit}</td><td class="n">${s.avg_price!=null?money(s.avg_price):'—'}</td><td class="n">${money(s.value)}</td><td class="n">${s.min_qty!=null?fnum(s.min_qty,2)+' '+s.unit:''}</td><td class="muted">${fmtD(s.last_move)}</td><td>${neg?'<span class="chip bad">minus</span>':low?'<span class="chip warn">poruči</span>':''}</td></tr>`; }).join('')}</tbody>
-     <tfoot><tr><td colspan="4">${rows.length} namirnica</td><td class="n">${money(tot)}</td><td colspan="3"></td></tr></tfoot></table>`:'<div class="empty">Nema namirnica za ovaj izbor.</div>';
+     <tfoot><tr><td colspan="4">${rows.length} namirnica</td><td class="n">${money(tot)}</td><td colspan="3"></td></tr></tfoot></table>`:(F.only==='sa'&&!st.some(s=>Math.abs(Number(s.qty))>0.0001)?'<div class="empty">Magacin je još prazan. Prvo uradi <a href="#" data-new="popis">početni popis</a> — upiši šta je trenutno na stanju i proknjiži.</div>':'<div class="empty">Nema namirnica za ovaj izbor.</div>');
   };
   $('main').innerHTML=`<div class="stack">${head('Magacin','Stanje',`<button class="btn ghost" type="button" id="st-csv">${ico('dl')} CSV</button><button class="btn ghost" type="button" onclick="print()">${ico('print')} Štampaj</button>`)}
    <div class="filters noprint"><input id="st-q" placeholder="Traži namirnicu…" value="${esc(F.q)}" style="min-width:240px">
@@ -395,6 +396,9 @@ async function openDoc(id, kind){
   if(!id && !S.doc.lines.length) S.doc.lines.push(blankLine());
   renderDoc();
 }
+const isMiss=l=>l.kind==='roba'&&!l.item_id&&!!(String(l.name||'').trim()||String(l.iname||'').trim());
+const missCount=()=>S.doc.lines.filter(isMiss).length;
+function updMiss(){ const n=missCount(), el=$('dc-miss'); if(el) el.hidden=!n; const b=$('dc-miss-n'); if(b) b.textContent=n+' '+(n===1?'stavka nije uparena':'stavke nisu uparene'); }
 const blankLine=()=>({id:null,item_id:null,iname:'',name:'',kind:'roba',qty:null,unit:'kg',price:null,amount:null,vat:20,reason:''});
 function docTotals(){ const L=S.doc.lines; const r=L.filter(l=>l.kind==='roba').reduce((a,l)=>a+Number(l.amount||0),0), t=L.filter(l=>l.kind==='trosak').reduce((a,l)=>a+Number(l.amount||0),0);
   const vat=L.reduce((a,l)=>a+Number(l.amount||0)*Number(l.vat||0)/100,0); return {r,t,vat,all:r+t}; }
@@ -402,7 +406,7 @@ async function renderDoc(){
   const {d}=S.doc, ed=d.status==='nacrt', P=d.kind==='prijem';
   const urls=await signed(S.doc.photos).catch(()=>[]);
   const L=S.doc.lines;
-  const miss=L.filter(l=>l.kind==='roba'&&!l.item_id).length;
+  const miss=missCount();
   const T=docTotals();
   const src=d.src_table==='receipts'?'Kuvar je primio robu i uslikao dokument. Prepiši stavke sa fakture (cene bez PDV-a), upari ih sa šifarnikom i proknjiži.':
             d.src_table==='waste'?'Otpis koji su kuvari upisali danas. Proveri količine i proknjiži — vrednost se računa po prosečnoj ceni.':
@@ -414,7 +418,7 @@ async function renderDoc(){
      ${ed?`<button class="btn ghost" type="button" id="dc-save">Sačuvaj nacrt</button><button class="btn" type="button" id="dc-post">${ico('check')} Proknjiži</button>${d.id?`<button class="btn ghost" type="button" id="dc-del" style="color:var(--bad)">Obriši</button>`:''}`
         :d.status==='proknjizen'?`<button class="btn ghost" type="button" onclick="print()">${ico('print')} Štampaj</button><button class="btn danger" type="button" id="dc-storno">Storniraj</button>`:`<button class="btn ghost" type="button" onclick="print()">${ico('print')} Štampaj</button>`}</div></div>
    ${src&&ed?`<div class="note">${src}</div>`:''}
-   ${miss&&ed?`<div class="note warn"><b>${miss} ${miss===1?'stavka nije uparena':'stavke nisu uparene'} sa šifarnikom</b> (žuto). U kolonu „Namirnica” izaberi namirnicu iz šifarnika — naziv sa fakture se pamti, pa sledeći put ide samo. Ako nije roba za magacin (prevoz, usluga, sredstva za čišćenje…), stavi „Trošak”.</div>`:''}
+   ${ed?`<div class="note warn" id="dc-miss" ${miss?'':'hidden'}><b><span id="dc-miss-n">${miss} ${miss===1?'stavka nije uparena':'stavke nisu uparene'}</span> sa šifarnikom</b> (žuto). U kolonu „Namirnica” izaberi namirnicu iz šifarnika — naziv sa fakture se pamti, pa sledeći put ide samo. Ako nije roba za magacin (prevoz, usluga, sredstva za čišćenje…), stavi „Trošak”.</div>`:''}
    <section class="card"><div class="grid4">
      <label class="f">Datum<input type="date" id="dc-date" value="${d.doc_date}" ${ed?'':'disabled'}></label>
      ${P?`<label class="f">Dobavljač<input id="dc-sup" list="dl-sup" value="${esc(d.supplier||'')}" ${ed?'':'disabled'}></label>
@@ -437,7 +441,7 @@ async function renderDoc(){
   bindDoc();
 }
 function lineRow(l,i,ed,P){
-  const miss=l.kind==='roba'&&!l.item_id, it=l.item_id?S.itemsById[l.item_id]:null;
+  const miss=isMiss(l), it=l.item_id?S.itemsById[l.item_id]:null;
   if(!ed) return `<tr><td><b>${esc(it?it.name:l.kind==='trosak'?'—':l.name)}</b></td>${P?`<td class="muted">${esc(l.name)}</td><td>${l.kind==='trosak'?'<span class="chip gray">trošak</span>':'roba'}</td>`:''}<td class="n">${fnum(l.qty,3)}</td><td>${esc(l.unit||'')}</td>
     ${P?`<td class="n">${money(l.price)}</td><td class="n">${money(l.amount)}</td><td class="n">${fnum(l.vat,0)}</td>`:`<td class="n">${money(l.price)}</td><td class="n">${money(l.amount)}</td><td class="muted">${esc(l.reason||'')}</td>`}</tr>`;
   return `<tr class="${miss?'miss':''}" data-i="${i}">
@@ -455,8 +459,9 @@ function bindDoc(){
   const tb=$('dc-lines');
   if(d.status==='nacrt'){
     tb.oninput=e=>{ const tr=e.target.closest('tr[data-i]'), f=e.target.dataset.f; if(!tr||!f) return; const l=S.doc.lines[+tr.dataset.i]; S.doc.dirty=true;
-      if(f==='iname'){ l.iname=e.target.value; const it=itemByName(l.iname); l.item_id=it?it.id:null; tr.classList.toggle('miss',l.kind==='roba'&&!l.item_id); if(it&&!l.name) l.name=it.name; if(it&&!P) l.unit=l.unit||it.unit; return; }
+      if(f==='iname'){ l.iname=e.target.value; const it=itemByName(l.iname); l.item_id=it?it.id:null; tr.classList.toggle('miss',isMiss(l)); updMiss(); if(it&&!l.name) l.name=it.name; if(it&&!P) l.unit=l.unit||it.unit; return; }
       if(['qty','price','amount','vat'].includes(f)) l[f]=num(e.target.value); else l[f]=e.target.value;
+      if(f==='name'){ tr.classList.toggle('miss',isMiss(l)); updMiss(); }
       if(P&&(f==='qty'||f==='price')&&l.qty!=null&&l.price!=null){ l.amount=Math.round(l.qty*l.price*100)/100; tr.querySelector('[data-f=amount]').value=l.amount; }
       if(P&&f==='amount'&&l.qty){ l.price=l.amount!=null?Math.round(l.amount/l.qty*10000)/10000:null; tr.querySelector('[data-f=price]').value=l.price??''; }
     };
@@ -534,7 +539,7 @@ async function popisView(d, lines){
   if(ed){
     $('pp-book').onchange=e=>{ S.pop.showBook=e.target.checked; draw(); };
     $('pp-body').addEventListener('change',async e=>{ const id=e.target.dataset.pl; if(!id) return; const v=num(e.target.value); if(e.target.value.trim()!==''&&v==null){ toast('Upiši broj.','bad'); return; }
-      try{ await rpc('inv_popis_set',{p_line:id,p_counted:v}); const l=S.pop.lines.find(x=>x.id===id); l.counted=v; e.target.style.borderColor='var(--g5)'; draw(); }catch(err){ toast(errText(err),'bad'); } });
+      try{ await rpc('inv_popis_set',{p_line:id,p_counted:v}); const l=S.pop.lines.find(x=>x.id===id); l.counted=v; e.target.style.borderColor='var(--g5)'; if(S.pop.showBook) draw(); else { const done=S.pop.lines.filter(x=>x.counted!=null).length; $('pp-prog').innerHTML=`${done} od ${S.pop.lines.length} izbrojano<div class="bar" style="margin-top:4px"><i style="width:${Math.round(done/S.pop.lines.length*100)}%"></i></div>`; } }catch(err){ toast(errText(err),'bad'); } });
     $('pp-body').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.dataset.pl){ e.preventDefault(); const ins=[...$('pp-body').querySelectorAll('input[data-pl]')]; const i=ins.indexOf(e.target); e.target.blur(); setTimeout(()=>{ const n=[...$('pp-body').querySelectorAll('input[data-pl]')][i+1]; n&&n.focus(); },60); } });
     $('pp-post').onclick=async()=>{ const done=S.pop.lines.filter(l=>l.counted!=null).length; if(!done){ toast('Nijedna namirnica nije izbrojana.','bad'); return; }
       if(!(await ask('Proknjiži popis?',`Za ${done} izbrojanih namirnica stanje se izjednačava sa izbrojanim (manjak i višak se knjiže po prosečnoj ceni). Ostale namirnice se ne menjaju.`,'Proknjiži'))) return;
