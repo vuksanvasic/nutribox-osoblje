@@ -723,15 +723,7 @@ async function renderPrijem(){
     <label class="f">Broj dokumenta<input id="rc-no" value="${esc(r.doc_number)}" placeholder="opciono"></label></div>
     ${photoPicker('doc','Slika otpremnice / fakture *',r.doc,'image/*,application/pdf')}
     ${photoPicker('decl','Slike deklaracija',r.decl)}
-    <div class="stack" style="gap:8px"><div class="spread"><b style="color:var(--ink);font-size:14px">Meso i riba: meri se na vagi</b></div>
-      <div class="muted">Ostala roba ima težinu na deklaraciji i ne meri se.</div>
-      <div class="items stack" style="gap:8px">${r.items.map((it,i)=>`<div class="it meat"><label class="f wide">Proizvod<input data-ri="${i}|product" value="${esc(it.product)}" placeholder="npr. Pileći file"></label>
-        <label class="f">Vrsta<select data-ri="${i}|category"><option value="meso" ${it.category==='meso'?'selected':''}>Meso</option><option value="riba" ${it.category==='riba'?'selected':''}>Riba</option></select></label>
-        <label class="f">Izmereno (kg)<input data-ri="${i}|weight_kg" inputmode="decimal" value="${esc(it.weight_kg)}"></label>
-        <label class="f">Temperatura (°C)<input data-ri="${i}|temp_c" inputmode="decimal" value="${esc(it.temp_c)}"></label>
-        <label class="f">Rok upotrebe<input type="date" data-ri="${i}|best_before" value="${esc(it.best_before)}"></label>
-        <label class="f wide">LOT / šarža<div class="row" style="flex-wrap:nowrap"><input data-ri="${i}|lot" value="${esc(it.lot)}"><button class="xbtn" type="button" data-rix="${i}" aria-label="Ukloni">×</button></div></label></div>`).join('')}</div>
-      <button class="btn ghost sm" type="button" id="rc-add">${ico('plus')} Dodaj meso ili ribu</button></div>
+    <div class="muted" style="font-size:13px">Količine, težine i cene se čitaju sa otpremnice, pa ih ne prepisuješ ručno.</div>
     <label class="f">Napomena<textarea id="rc-note" placeholder="opciono, npr. nedostaje stavka, oštećeno pakovanje">${esc(r.note)}</textarea></label>
     <div class="note">Slike otpremnice/fakture i deklaracija idu automatski na mejl kancelarije (office@nutribox.rs).</div>
     <button class="btn block" type="button" id="rc-save">${ico('send')} Sačuvaj prijem</button></section>`;
