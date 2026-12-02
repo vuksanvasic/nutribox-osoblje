@@ -192,8 +192,8 @@ function shrink(file,max=2000){ return new Promise(res=>{ if(!/^image\//.test(fi
   const img=new Image(), url=URL.createObjectURL(file);
   img.onload=()=>{ const s=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); c.toBlob(b=>res(b?new File([b],'slika.jpg',{type:'image/jpeg'}):file),'image/jpeg',0.85); };
   img.onerror=()=>{ URL.revokeObjectURL(url); res(file); }; img.src=url; }); }
-async function upload(file){ const f=await shrink(file); const ext=f.type==='application/pdf'?'pdf':'jpg';
-  const path=`magacin/${today()}/${uid8()}.${ext}`; const {error}=await sb.storage.from('prijem').upload(path,f,{contentType:f.type,upsert:false}); if(error) throw error; return path; }
+async function upload(file){ const isXml=/xml$/i.test(file.type)||/\.xml$/i.test(file.name||''); const f=isXml?file:await shrink(file); const ext=isXml?'xml':f.type==='application/pdf'?'pdf':'jpg';
+  const path=`magacin/${today()}/${uid8()}.${ext}`; const {error}=await sb.storage.from('prijem').upload(path,f,{contentType:isXml?'text/xml':f.type,upsert:false}); if(error) throw error; return path; }
 
 const S={view:'pregled', items:[], itemsById:{}, people:{}, filt:{kind:'',status:'',from:addDays(today(),-30),to:today(),q:''}, stockF:{q:'',grp:'',only:'sa'}};
 
@@ -426,8 +426,12 @@ async function renderDoc(){
      <label class="f">Broj<input id="dc-num" value="${esc(d.doc_number||'')}" ${ed?'':'disabled'}></label>`:`<label class="f" style="grid-column:span 3">Napomena<input id="dc-note" value="${esc(d.note||'')}" ${ed?'':'disabled'}></label>`}
    </div>
    ${P?`<label class="f">Napomena<input id="dc-note" value="${esc(d.note||'')}" ${ed?'':'disabled'}></label>`:''}
-   ${P||S.doc.photos.length?`<div><b style="font-size:13px;color:var(--ink)">Slike dokumenta i deklaracija</b><div class="thumbs" style="margin-top:6px">${urls.map((u,i)=>/\.pdf(\?|$)/i.test(S.doc.photos[i])?`<a href="${u}" target="_blank" rel="noopener">PDF</a>`:`<a href="${u}" target="_blank" rel="noopener" style="background-image:url('${u}')"></a>`).join('')}
+   ${P||S.doc.photos.length?`<div><b style="font-size:13px;color:var(--ink)">Slike dokumenta i deklaracija</b><div class="thumbs" style="margin-top:6px">${urls.map((u,i)=>/\.(pdf|xml)(\?|$)/i.test(S.doc.photos[i])?`<a href="${u}" target="_blank" rel="noopener">${/\.xml/i.test(S.doc.photos[i])?'XML':'PDF'}</a>`:`<a href="${u}" target="_blank" rel="noopener" style="background-image:url('${u}')"></a>`).join('')}
      ${ed?`<label class="add">${ico('cam')}<input type="file" id="dc-file" accept="image/*,application/pdf" multiple></label>`:''}</div></div>`:''}
+   ${P&&ed?`<div class="note" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:240px"><b>Pročitaj fakturu automatski.</b> XML iz SEF-a se čita tačno. PDF ili slika se čita preko AI-a, pa obavezno proveri brojeve pre knjiženja.</div>
+     <label class="btn" style="cursor:pointer">${ico('in')} Učitaj XML ili PDF<input type="file" id="dc-read" accept=".xml,text/xml,application/xml,application/pdf,image/*" hidden></label>
+     ${S.doc.photos.some(x=>!/\.xml$/i.test(x))?`<button class="btn ghost" type="button" id="dc-read-ph">${ico('doc')} Pročitaj sa slika</button>`:''}</div>`:''}
+   ${S.doc.check?`<div class="note ${S.doc.check.ok?'':'warn'}">${S.doc.check.msg}</div>`:''}
    </section>
    <section class="card"><div class="spread"><h2>Stavke</h2>${ed?`<button class="btn ghost sm noprint" type="button" id="dc-add">${ico('plus')} Dodaj stavku</button>`:''}</div>
     <div class="scroll"><table class="t ed"><thead><tr><th style="min-width:190px">Namirnica (šifarnik)</th>${P?'<th style="min-width:160px">Naziv na fakturi</th><th>Vrsta</th>':''}<th style="width:95px">Količina</th><th style="width:78px">Jed.</th>
@@ -475,6 +479,8 @@ function bindDoc(){
     $('dc-post').onclick=()=>saveDoc(true);
     if($('dc-del')) $('dc-del').onclick=async()=>{ if(!(await ask('Obriši nacrt?','Nacrt i njegove stavke se brišu. Ono što je kuvar upisao u aplikaciji ostaje sačuvano.','Obriši',true))) return;
       try{ await rpc('inv_doc_delete',{p_id:d.id}); S.doc.dirty=false; await loadCounts(); toast('Nacrt je obrisan.','good'); go('dokumenti'); }catch(e){ toast(errText(e),'bad'); } };
+    if($('dc-read')) $('dc-read').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) readInvoice(f); };
+    if($('dc-read-ph')) $('dc-read-ph').onclick=()=>readInvoice(null);
     if($('dc-file')) $('dc-file').onchange=async e=>{ syncHead(); const files=[...e.target.files]; toast('Šaljem slike…'); try{ for(const f of files) S.doc.photos.push(await upload(f)); S.doc.dirty=true; renderDoc(); }catch(err){ toast(errText(err),'bad'); } };
     ['dc-date','dc-sup','dc-type','dc-num','dc-note'].forEach(k=>{ if($(k)) $(k).addEventListener('input',()=>S.doc.dirty=true); });
   } else if($('dc-storno')) $('dc-storno').onclick=async()=>{
@@ -485,6 +491,79 @@ function renderTotals(){ /* osveži podnožje bez gubljenja fokusa */ const T=do
   tf.children[0].textContent=P?`Roba: ${money(T.r)} · Trošak: ${money(T.t)} · PDV: ${money(T.vat)}`:''; tf.children[1].textContent=money(T.all); if(P) tf.children[2].innerHTML='<span class="muted">sa PDV-om '+money(T.all+T.vat)+'</span>'; }
 function syncHead(){ const d=S.doc.d; if($('dc-date')) d.doc_date=$('dc-date').value; if($('dc-sup')) d.supplier=$('dc-sup').value; if($('dc-type')) d.doc_type=$('dc-type').value; if($('dc-num')) d.doc_number=$('dc-num').value; if($('dc-note')) d.note=$('dc-note').value; }
 async function leaveDoc(fn){ if(S.doc&&S.doc.dirty&&S.doc.d.status==='nacrt'){ if(!(await ask('Izmene nisu sačuvane','Ako izađeš, izmene na ovom dokumentu se gube.','Izađi bez čuvanja',true))) return; } S.doc=null; fn(); }
+// ---------- čitanje fakture: XML (SEF, UBL) lokalno, PDF/slika preko AI-a ----------
+const UNIT_MAP={KGM:'kg',GRM:'g',LTR:'l',MLT:'l',H87:'kom',C62:'kom',PCE:'kom',EA:'kom',XPK:'kom',PR:'kom',SET:'kom'};
+function parseUBL(text){
+  const x=new DOMParser().parseFromString(text,'application/xml');
+  if(x.getElementsByTagName('parsererror').length) throw new Error('XML nije ispravan.');
+  const all=(el,n)=>el?[...el.getElementsByTagNameNS('*',n)]:[];
+  const one=(el,n)=>all(el,n)[0]||null;
+  const tx=(el,n)=>{ const e=one(el,n); return e?e.textContent.trim():null; };
+  const inv=one(x,'Invoice')||one(x,'CreditNote')||x.documentElement;
+  const sup=one(inv,'AccountingSupplierParty');
+  const lines=[...all(inv,'InvoiceLine'),...all(inv,'CreditNoteLine')].map(l=>{
+    const q=one(l,'InvoicedQuantity')||one(l,'CreditedQuantity');
+    const item=one(l,'Item');
+    const qty=q?Number(q.textContent):null; const unit=q?(UNIT_MAP[(q.getAttribute('unitCode')||'').toUpperCase()]||'kom'):'kom';
+    const amt=Number(tx(l,'LineExtensionAmount'));
+    const pr=one(l,'Price'); const pa=pr?Number(tx(pr,'PriceAmount')):null; const bq=pr?Number(tx(pr,'BaseQuantity')||1):1;
+    const vat=Number(tx(one(item,'ClassifiedTaxCategory'),'Percent'));
+    return {name:tx(item,'Name')||tx(item,'Description')||'', qty, unit, price_net:pa!=null&&isFinite(pa)?pa/(bq||1):(qty?amt/qty:null), amount_net:isFinite(amt)?amt:null, vat:isFinite(vat)?vat:null};
+  });
+  if(!lines.length) throw new Error('U XML-u nema stavki fakture.');
+  const lmt=one(inv,'LegalMonetaryTotal');
+  return {supplier:tx(one(sup,'PartyLegalEntity'),'RegistrationName')||tx(one(sup,'PartyName'),'Name'), supplier_pib:tx(one(sup,'PartyTaxScheme'),'CompanyID')||tx(sup,'EndpointID'),
+    doc_type:'faktura', doc_number:tx(inv,'ID'), doc_date:tx(inv,'IssueDate'), lines,
+    total_net:lmt?Number(tx(lmt,'TaxExclusiveAmount')):null, total_gross:lmt?Number(tx(lmt,'PayableAmount')||tx(lmt,'TaxInclusiveAmount')):null, total_vat:Number(tx(one(inv,'TaxTotal'),'TaxAmount'))||null};
+}
+async function nameKinds(supplier){
+  if(!String(supplier||'').trim()) return {};
+  try{ const rows=await q(sb.from('inv_name_kind').select('*').ilike('supplier',String(supplier).trim())); return Object.fromEntries(rows.map(r=>[r.name.toLowerCase(),r])); }catch(_){ return {}; }
+}
+async function applyParsed(res, src){
+  syncHead(); const d=S.doc.d;
+  if(res.supplier&&!String(d.supplier||'').trim()) d.supplier=res.supplier;
+  if(res.doc_number) d.doc_number=res.doc_number;
+  if(res.doc_date&&/^\d{4}-\d{2}-\d{2}$/.test(res.doc_date)) d.doc_date=res.doc_date;
+  if(res.doc_type==='faktura'||res.doc_type==='otpremnica') d.doc_type=res.doc_type;
+  const nk=await nameKinds(d.supplier);
+  const filled=S.doc.lines.filter(l=>l.item_id||String(l.name||'').trim());
+  if(filled.length&&!(await ask('Zameniti stavke?',`Dokument već ima ${filled.length} stavki. Da ih zamenim stavkama sa ${src==='xml'?'XML-a':'fakture'}?`,'Zameni'))) return;
+  let auto=0;
+  S.doc.lines=(res.lines||[]).filter(l=>String(l.name||'').trim()).map(l=>{
+    const name=String(l.name).trim(); const k=nk[name.toLowerCase()];
+    const it=(k&&k.item_id&&S.itemsById[k.item_id])||itemByName(name);
+    const kind=k?k.kind:(it?it.kind:'roba'); if(k||it) auto++;
+    const num2=v=>v==null||v===''||!isFinite(Number(v))?null:Math.round(Number(v)*10000)/10000;
+    return {id:null,item_id:kind==='roba'&&it?it.id:null,iname:kind==='roba'&&it?it.name:'',name,kind,qty:num2(l.qty),unit:['kg','g','l','kom'].includes(l.unit)?l.unit:'kom',price:num2(l.price_net),amount:num2(l.amount_net)!=null?Math.round(Number(l.amount_net)*100)/100:(l.qty&&l.price_net?Math.round(l.qty*l.price_net*100)/100:null),vat:l.vat==null?20:Number(l.vat),reason:''};
+  });
+  if(!S.doc.lines.length) S.doc.lines.push(blankLine());
+  const T=docTotals();
+  const exp=res.total_net!=null&&isFinite(res.total_net)?Number(res.total_net):null;
+  const diff=exp!=null?Math.abs(T.all-exp):null;
+  S.doc.check={ok:diff==null||diff<=1, msg:`<b>Učitano ${S.doc.lines.length} stavki</b> (${src==='xml'?'XML':'AI'}). ${auto} je prepoznato iz ranijih faktura i šifarnika${S.doc.lines.length-auto?`, za ${S.doc.lines.length-auto} izaberi namirnicu ili označi „Trošak”`:''}.`+
+    (exp!=null?(diff<=1?` Zbir stavki se slaže sa fakturom (${money(exp)} bez PDV-a).`:` <b>Zbir stavki (${money(T.all)}) se ne slaže sa fakturom (${money(exp)} bez PDV-a)</b> — proveri stavke.`):'')};
+  S.doc.dirty=true; renderDoc();
+}
+async function readInvoice(file){
+  syncHead();
+  try{
+    if(file && (/xml/i.test(file.type)||/\.xml$/i.test(file.name))){
+      const text=await file.text(); const res=parseUBL(text);
+      S.doc.photos.push(await upload(file)); await applyParsed(res,'xml'); toast('XML je učitan.','good'); return;
+    }
+    let paths;
+    if(file){ toast('Šaljem fakturu…'); const pth=await upload(file); S.doc.photos.push(pth); paths=[pth]; }
+    else paths=S.doc.photos.filter(x=>!/\.xml$/i.test(x));
+    if(!paths.length){ toast('Nema slika ni PDF-a za čitanje.','bad'); return; }
+    modal(`<h2>Čitam fakturu…</h2><div class="muted">AI čita stavke sa ${paths.length>1?paths.length+' strane':'dokumenta'}. Traje 10–30 sekundi.</div><div class="muted" style="margin-top:10px">Ne zatvaraj stranicu.</div>`);
+    const {data,error}=await sb.functions.invoke('procitaj-fakturu',{body:{paths}});
+    closeModal();
+    if(error){ let m=error.message; try{ const b=await error.context.json(); if(b&&b.error) m=b.error; }catch(_){} throw new Error(m); }
+    if(data&&data.error) throw new Error(data.error);
+    await applyParsed(data,'ai'); toast('Faktura je pročitana. Proveri stavke.','good');
+  }catch(err){ closeModal(); toast(errText(err),'bad'); S.doc.dirty=true; renderDoc(); }
+}
 async function saveDoc(post){
   syncHead(); const {d}=S.doc, P=d.kind==='prijem';
   const unknown=S.doc.lines.filter(l=>l.kind==='roba'&&l.iname&&!l.item_id);
@@ -497,7 +576,8 @@ async function saveDoc(post){
       const saved=await q(sb.from('inv_lines').select('id,item_id,name').eq('doc_id',id));
       for(const l of saved){ const it=l.item_id&&S.itemsById[l.item_id]; if(it&&l.name&&l.name.toLowerCase()!==it.name.toLowerCase()&&!(it.aliases||[]).some(a=>a.toLowerCase()===l.name.toLowerCase())){ await rpc('inv_line_match',{p_line:l.id,p_item:it.id,p_remember:true}); (it.aliases=it.aliases||[]).push(l.name); } }
     }
-    S.doc.dirty=false;
+    if(P&&String(d.supplier||'').trim()){ try{ await rpc('inv_name_kind_save',{p_supplier:d.supplier,p_rows:lines.filter(l=>l.name).map(l=>({name:l.name,kind:l.kind,item_id:l.item_id}))}); }catch(_){} }
+    S.doc.dirty=false; S.doc.check=null;
     if(post){ await rpc('inv_post',{p_id:id}); toast('Proknjiženo. Stanje je ažurirano.','good'); S.items=await q(sb.from('inv_items').select('*').order('name')); S.itemsById=Object.fromEntries(S.items.map(i=>[i.id,i])); }
     else toast('Nacrt je sačuvan.','good');
     await loadCounts(); openDoc(id);
