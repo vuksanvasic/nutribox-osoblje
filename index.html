@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Nutribox tim">
 <title>Nutribox Osoblje</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-180.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAAAYFBMVEWpzH6oy36lyHygw3qdwXiVuXSPtHGGq21+o2h8oWd6n2Z0mWNpj15iiVpghllWfVRMdE9GbUw+ZUg6Ykc1XkQwWUEuV0AlTjwgSTkfSTkfSTgfSDgeRzcZQjUUPjMSPDL/1RvYAAAC0UlEQVR42u3cCXKDMAwFUENYUggxWzBtwbr/LXsBOU2LcOSZrwOQN38Us4xlQwmWARpooIEGGmiggQYaaKCBBhpooIGOifabW+bphPKnoPfRtnVhzqovcbSf7nVmTi1p9HIvzen1KYn2Q21ilGDSfqhMnJJLeixNrJJKem1NvBJKur9ENMskvceMWSjpRxnXLJH0dIlsFkh6yE1yaJtFNx9uj968oQ4mPWbpoef8HeZj7eGKt5gPJe1rkx66M+mhp9/+hEXd3G7dwSpFe9o/fXq+tMMq8nbciKLtE3I97FKv9KJoF17t6lnwi4YoOvg0WvSin2Ek0cGga0eno/+7etwC5tYTaU16DQTdiX+lE0QHlo4bRUH/sz34NbrxpDjpB2sud9KcNPs3zB5EmpMuIzW0ZNKOfdrYSHXS7IvhnXQnzd3C8410J821dEu60Z57+h+VoxeuOzzp7umBuc6VlKNtvLVDrj24t/BBe9LcTXzWnjS3TDvtSXPXWbWjr8x1NqCBBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQYaaKCBBhroWOiPl35MGZqbO/Da0cxey5y0o5mplEI7+pPbHqodPXH7yrWju9f2h+pCc4uHVY52L24BVIW+c1ueV93onRvDq0g32r66T1sRemPnHQfdaHYXP7vnWQ+aH+BtSDM6MAw7aEbv/CxNsStG7/VfhpZ0oLeAOXd60cGDLFrSivY2NO2YOa3oOTyP3pJO9Hx9MiP9pRG92KeD3ZZE0dPjYM1jf29+OVuh9rLoGJUvlB66p/TQLaWHrvb00OVKyaELR8mhLw9KDl0slBy6cpQc+rpRauis85QauhhlTpCNiM7ab0oNXc1iZ/XGQpe9p8TQVe8lT0WOgL60E8ke5Xw2umj+fPbUW9F51djFn3Fodt+dUdb2o/M4nhxooIEGGmiggQYaaKCBBhpooIEGGui31A9u0oF3GhV1EwAAAABJRU5ErkJggg==">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
 <style>
@@ -142,7 +142,33 @@ table.sch td button.tday{outline:2px solid var(--leaf)}
 .note{background:var(--leaf3);border-radius:14px;padding:12px;font-size:14px}
 .note.warn{background:var(--warnbg);color:#5d4300}
 .note.bad{background:var(--badbg);color:#6e2618}
-.doc-row{display:flex;gap:12px;align-items:center}
+.doc-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.doc-row:first-of-type{border-top:0}
+.doc-row .chip{margin-top:4px}
+.items .it.pl{grid-template-columns:1fr 84px 40px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.items .it.pl .nm{grid-column:1/-1}
+.items .it.pl:last-child{border-bottom:0;padding-bottom:0}
+@media(min-width:600px){.items .it.pl{grid-template-columns:1fr 110px 84px 40px;border:0;padding:0}.items .it.pl .nm{grid-column:auto}}
+.li.off{opacity:.55}
+.daypick{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.daypick button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 0;font-weight:700;font-size:12px;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.daypick button b{font-size:15px;color:var(--ink)}
+.daypick button[aria-pressed=true]{background:var(--g9);border-color:var(--g9);color:var(--leaf)}
+.daypick button[aria-pressed=true] b{color:#fff}
+.daypick button.td{border-color:var(--g5)}
+.dayrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.dayrow:first-child{border-top:0}
+.dayrow .t{flex:1;min-width:0}
+.dayrow .t b{display:block;color:var(--ink)}
+.dayrow button.cellb{min-width:118px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:700;font-size:13px;cursor:pointer;color:var(--mut)}
+.dayrow button.s1{background:var(--g9);color:#fff;border-color:var(--g9)}.dayrow button.s2{background:var(--g5);color:#fff;border-color:var(--g5)}.dayrow button.free{background:var(--leaf3);color:var(--g7)}.dayrow button.go{background:var(--leaf);color:var(--g9)}.dayrow button.sick{background:var(--badbg);color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px;color:var(--ink);text-decoration:none;font-weight:700;font-size:13.5px;cursor:pointer;text-align:left}
+.tile .i{color:var(--g5)}
+div.tile{cursor:default}
+.tile b.n{font-size:24px;line-height:1}
+.tile.alert b.n{color:var(--bad)}
+
 .doc-row .ic{width:44px;height:44px;border-radius:14px;background:var(--leaf3);display:grid;place-items:center;color:var(--g9);flex:none}
 .qrprint{display:none}
 @media print{
@@ -394,16 +420,16 @@ function tabs(){
   const t=[['pocetna','home','Početna'],['raspored','cal','Raspored'],['kuhinja','pot','Kuhinja']];
   if(S.sef) t.push(['tim','team','Tim']);
   t.push(['profil','user','Moj nalog']);
-  if(S.admin) t.push(['podes','gear','Podešavanja']);
   return t;
 }
+const VIEWS=()=>tabs().map(x=>x[0]).concat(S.admin?['podes']:[]);
 function renderNav(){
   const badge = { tim: S.sef ? (S.pendingCount||0) : 0 };
-  $('bnav').innerHTML = tabs().map(([v,i,l])=>`<button type="button" data-v="${v}" ${S.view===v?'aria-current="page"':''}>${ico(i,'lg')}<span>${l}</span>${badge[v]?`<i>${badge[v]}</i>`:''}</button>`).join('');
+  $('bnav').innerHTML = tabs().map(([v,i,l])=>`<button type="button" data-v="${v}" ${S.view===v||(S.view==='podes'&&v==='profil')?'aria-current="page"':''}>${ico(i,'lg')}<span>${l}</span>${badge[v]?`<i>${badge[v]}</i>`:''}</button>`).join('');
 }
 $('bnav').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(b) go(b.dataset.v); });
 async function go(v){
-  if(!tabs().some(t=>t[0]===v)) v='pocetna';
+  if(!VIEWS().includes(v)) v='pocetna';
   S.view=v; ['pocetna','raspored','kuhinja','tim','profil','podes'].forEach(x=>$('v-'+x).hidden=x!==v);
   document.body.classList.toggle('wide', (v==='tim'||v==='raspored') && S.sef);
   if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0); renderNav();
@@ -437,13 +463,31 @@ async function renderPocetna(){
   const onBreak = S.breaks.some(b=>!b.end_at);
   const name=(S.me.full_name||'').split(' ')[0];
   let h='';
+  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  let hideA2H=false; try{ hideA2H=localStorage.getItem('nb-a2h')==='1'; }catch(_){}
+  const a2h=(!standalone&&!hideA2H&&/iPhone|iPad|Android/i.test(navigator.userAgent))?`<section class="note" id="a2h"><div class="spread"><b>Dodaj aplikaciju na početni ekran</b><button class="btn ghost sm" type="button" id="a2h-x" aria-label="Zatvori">${ico('x')}</button></div><div style="margin-top:4px">${/iPhone|iPad/i.test(navigator.userAgent)?'U Safariju dodirni <b>Podeli</b> (kvadrat sa strelicom), pa <b>Dodaj na početni ekran</b>.':'U Chrome-u dodirni <b>⋮</b>, pa <b>Dodaj na početni ekran</b>.'} Otvaraće se kao prava aplikacija.</div></section>`:'';
+  if(S.admin && !S.open){
+    const on=await q(sb.from('clock').select('user_id,clock_in').is('clock_out',null));
+    const tdSch=await q(sb.from('schedule').select('user_id,shift_code').eq('work_date',t));
+    const exp=tdSch.filter(x=>x.shift_code!=='slobodan').length;
+    const wait=(S.pendingAcc||0)+(S.pendingDoc||0)+(S.pendingLeave||0);
+    h+=`<section class="stack" style="gap:4px"><div class="eyebrow">${DAYS[dow(t)]}, ${fmtD(t)}</div><h1>Zdravo, ${esc(name)}</h1></section>${a2h}
+      <div class="tiles"><button class="tile" type="button" data-go="tim">${ico('team')}<b class="n">${on.length}</b><span>na poslu</span></button><button class="tile" type="button" data-go="raspored">${ico('cal')}<b class="n">${exp}</b><span>po rasporedu</span></button><button class="tile ${wait?'alert':''}" type="button" data-go="tim">${ico('alert')}<b class="n">${wait}</b><span>čeka tebe</span></button></div>`;
+    if(wait) h+=`<section class="card"><h3>Čeka tvoje odobrenje</h3><div class="list">${S.pendingAcc?`<button class="li" type="button" data-go="tim" data-tt2="nalozi" style="background:none;border:0;text-align:left;cursor:pointer;width:100%"><div class="av">${ico('user')}</div><div class="t"><b>Novi nalozi</b><small>${S.pendingAcc} ${S.pendingAcc===1?'radnik čeka':'radnika čeka'} odobrenje</small></div>${ico('right')}</button>`:''}${S.pendingDoc?`<button class="li" type="button" data-go="tim" data-tt2="dok" style="background:none;border:0;text-align:left;cursor:pointer;width:100%"><div class="av">${ico('doc')}</div><div class="t"><b>Dokumenta</b><small>${S.pendingDoc} za potvrdu</small></div>${ico('right')}</button>`:''}${S.pendingLeave?`<button class="li" type="button" data-go="raspored" data-sm2="abs" style="background:none;border:0;text-align:left;cursor:pointer;width:100%"><div class="av">${ico('sun')}</div><div class="t"><b>Godišnji odmori</b><small>${S.pendingLeave} ${S.pendingLeave===1?'zahtev':'zahteva'}</small></div>${ico('right')}</button>`:''}</div></section>`;
+    h+=`<section class="card"><div class="spread"><h3>Sada na poslu</h3><span class="chip dark">${on.length}</span></div>${on.length?`<div class="list">${on.map(o=>`<div class="li"><div class="av">${initials(person(o.user_id))}</div><div class="t"><b>${esc(person(o.user_id))}</b><small>od ${hm(o.clock_in)}</small></div></div>`).join('')}</div>`:'<div class="muted">Niko trenutno nije čekiran.</div>'}</section>
+      <a class="card dark" href="magacin.html" style="text-decoration:none;flex-direction:row;align-items:center;gap:14px">${ico('box','lg')}<div style="flex:1"><h3>Magacin</h3><div class="muted">Stanje, fakture, popis i otpis</div></div>${ico('right')}</a>`;
+    const un=S.notif.filter(n=>!n.read_at).slice(0,4);
+    if(un.length) h+=`<section class="card"><div class="spread"><h3>Obaveštenja</h3><button class="btn ghost sm" type="button" id="b-allnotif">Sva</button></div>${un.map(n=>`<div class="note"><b>${esc(n.title)}</b><div>${esc(n.body||'')}</div></div>`).join('')}</section>`;
+    h+=`<button class="btn ghost block" type="button" id="b-in">${ico('in')} Dolazak na posao (ako radiš smenu)</button>`;
+    $('v-pocetna').innerHTML=h; return;
+  }
   if(S.open){
     h+=`<section class="card dark"><div class="spread"><div><div class="eyebrow" style="color:var(--leaf)">${onBreak?'Na pauzi':'Na poslu'}</div><h1 style="margin-top:4px">${onBreak?'Pauza':'Radiš'}</h1></div>${ico(onBreak?'coffee':'pot','lg')}</div>
       <div class="stats"><div><small>Dolazak</small><b>${hm(S.open.clock_in)}</b></div><div><small>Pauze</small><b id="c-br">0:00</b></div><div><small>Rad</small><b id="c-net">0:00</b></div></div>
       <div class="row"><button class="btn light" type="button" id="b-break" style="flex:1">${ico(onBreak?'check':'coffee')} ${onBreak?'Kraj pauze':'Pauza'}</button><button class="btn leaf" type="button" id="b-out" style="flex:1">${ico('out')} Odlazak</button></div>
       ${S.site&&S.site.qr_required?`<div class="muted">${ico('qr')} Za odlazak se otvara kamera za QR kod na zidu.</div>`:''}</section>`;
   } else {
-    h+=`<section class="stack" style="gap:4px"><div class="eyebrow">${DAYS[dow(t)]}, ${fmtD(t)}</div><h1>Zdravo, ${esc(name)}</h1></section>
+    h+=`<section class="stack" style="gap:4px"><div class="eyebrow">${DAYS[dow(t)]}, ${fmtD(t)}</div><h1>Zdravo, ${esc(name)}</h1></section>${a2h}
       <section class="card dark"><div class="spread"><div><div class="muted">Danas</div><h2 style="margin-top:2px">${todaySch?esc(shiftName(todaySch.shift_code))+(shiftTime(todaySch)?' · '+shiftTime(todaySch):''):'Nema smene u rasporedu'}</h2></div>${ico('sun','lg')}</div>
       <button class="btn leaf block" type="button" id="b-in">${ico('in')} Dolazak na posao</button>
       <div class="muted">${S.site&&S.site.qr_required?ico('qr')+' Otvara se kamera: skeniraj QR kod na zidu u kuhinji. ':''}${S.site&&S.site.geo_required?ico('pin')+' Proverava se da si u kuhinji.':''}</div></section>`;
@@ -452,7 +496,8 @@ async function renderPocetna(){
       <button class="card" type="button" id="b-leave" style="text-align:left;cursor:pointer"><div class="spread"><h3>Zahtev za godišnji</h3><span style="color:var(--g5)">${ico('sun','lg')}</span></div><div class="muted">Šef kuhinje odobrava.</div></button></div>`;
   h+=`<section class="card"><div class="spread"><h3>Moja sledeća nedelja</h3><span class="chip">${hhmm(wkH)} h ove nedelje</span></div><div class="list">`;
   for(let i=0;i<7;i++){ const d=addDays(t,i); const s=sch.find(x=>x.work_date===d); const a=abs.find(x=>x.date_from<=d&&x.date_to>=d&&x.status!=='ceka');
-    h+=`<div class="li"><div class="av" style="${i===0?'background:var(--g9);color:#fff':''}">${DSH[dow(d)]}</div><div class="t"><b>${a?esc(ABS[a.kind]):s?esc(shiftName(s.shift_code)):'—'}</b><small>${fmtD(d)}${s&&!a&&shiftTime(s)?' · '+shiftTime(s):''}</small></div>${a?`<span class="chip ${a.kind==='bolovanje'?'bad':'good'}">${esc(ABS[a.kind])}</span>`:''}</div>`; }
+    const off=!a&&(!s||s.shift_code==='slobodan');
+    h+=`<div class="li ${off&&i?'off':''}"><div class="av" style="${i===0?'background:var(--g9);color:#fff':''}">${DSH[dow(d)]}</div><div class="t"><b>${a?esc(ABS[a.kind]):s?esc(shiftName(s.shift_code)):'Nije u rasporedu'}</b><small>${fmtD(d)}${s&&!a&&shiftTime(s)?' · '+shiftTime(s):''}</small></div>${a?`<span class="chip ${a.kind==='bolovanje'?'bad':'good'}">${esc(ABS[a.kind])}</span>`:''}</div>`; }
   h+=`</div></section>`;
   const pend=abs.filter(a=>a.status==='ceka');
   if(pend.length) h+=`<section class="card"><h3>Zahtevi na čekanju</h3>${pend.map(a=>`<div class="spread"><span>${esc(ABS[a.kind])}: ${fmtD(a.date_from)} – ${fmtD(a.date_to)}</span><button class="btn ghost sm" type="button" data-cancel-abs="${a.id}">Povuci</button></div>`).join('')}</section>`;
@@ -471,6 +516,8 @@ document.addEventListener('click', async e=>{
       await rpc('clock_in',{...geoArgs(g),p_qr:qrCode()}); qrUsed(); toast('Dolazak je upisan. Dobar rad!','good'); renderPocetna(); }catch(err){ toast(errText(err),'bad'); renderPocetna(); } }
   if(b.id==='b-break'){ b.disabled=true; try{ const g=await posFor(); if(!g){ b.disabled=false; return; } const r=await rpc('clock_break',geoArgs(g)); toast(r==='pocetak'?'Pauza je počela.':'Pauza je završena.','good'); renderPocetna(); }catch(err){ toast(errText(err),'bad'); b.disabled=false; } }
   if(b.id==='b-out'){ if(!(await ask('Odlazak sa posla?','Upisuje se vreme odlaska.','Odjavi me'))) return; try{ if(!(await needQr('Odlazak'))) return; const g=await posFor(); if(!g) return; await rpc('clock_out',{...geoArgs(g),p_qr:qrCode()}); qrUsed(); toast('Odlazak je upisan. Vidimo se!','good'); renderPocetna(); }catch(err){ toast(errText(err),'bad'); } }
+  if(b.id==='a2h-x'){ try{ localStorage.setItem('nb-a2h','1'); }catch(_){} const n=$('a2h'); if(n) n.remove(); return; }
+  if(b.dataset.go && S.view==='pocetna'){ if(b.dataset.tt2) S.tTab=b.dataset.tt2; if(b.dataset.sm2) S.schMode=b.dataset.sm2; go(b.dataset.go); return; }
   if(b.id==='b-sick') sickForm();
   if(b.id==='b-leave') leaveForm();
   if(b.id==='b-allnotif'||b.id==='bell') notifList();
@@ -563,6 +610,23 @@ async function renderPlan(){
     q(sb.from('schedule').select('*').gte('work_date',w0).lte('work_date',w1)),
     q(sb.from('absences').select('*').in('status',['odobren','prijavljeno']).lte('date_from',w1).gte('date_to',w0))]);
   const T=S.site.shift_templates||[]; const t=today();
+  const narrow=window.matchMedia('(max-width:700px)').matches;
+  if(!S.schDay||S.schDay<w0||S.schDay>w1) S.schDay=(t>=w0&&t<=w1)?t:w0;
+  const cellOf=(p,d)=>{ const a=abs.find(x=>x.user_id===p.id&&x.date_from<=d&&x.date_to>=d); const s=sch.find(x=>x.user_id===p.id&&x.work_date===d);
+    let cls='', lbl='Upiši smenu';
+    if(a){ cls=a.kind==='bolovanje'?'sick':'go'; lbl=a.kind==='bolovanje'?'Bolovanje':a.kind==='godisnji'?'Godišnji':'Slobodan'; }
+    else if(s){ cls=s.shift_code==='slobodan'?'free':(s.shift_code==='2'?'s2':'s1'); lbl=s.shift_code==='slobodan'?'Slobodan':shiftName(s.shift_code)+(shiftTime(s)?' · '+shiftTime(s):''); }
+    return {a,s,cls,lbl}; };
+  if(narrow){
+    const d=S.schDay;
+    let h=`<section class="card"><div class="spread"><button class="btn ghost sm" type="button" data-wk="-7" aria-label="Prethodna nedelja">${ico('left')}</button><h3>${fmtDs(w0)} – ${fmtD(w1)}</h3><button class="btn ghost sm" type="button" data-wk="7" aria-label="Sledeća nedelja">${ico('right')}</button></div>
+      <div class="daypick">${days.map(x=>`<button type="button" data-day="${x}" aria-pressed="${x===d}" class="${x===t?'td':''}">${DSH[dow(x)]}<b>${+x.slice(8)}</b></button>`).join('')}</div>
+      <div class="muted">${DAYS[dow(d)]}, ${fmtD(d)} · dodirni smenu da je promeniš</div>
+      <div>${ppl.map(p=>{ const c=cellOf(p,d); return `<div class="dayrow"><div class="av">${initials(p.full_name)}</div><div class="t"><b>${esc(p.full_name)}</b><small class="muted">${esc(ROLE[p.role])}</small></div><button type="button" class="cellb ${c.cls}" data-cell="${p.id}|${d}" ${c.a?'data-abs="1"':''}>${esc(c.lbl)}</button></div>`; }).join('')||'<div class="muted">Još nema odobrenih radnika. Odobri ih u Tim → Nalozi.</div>'}</div>
+      <div class="row"><button class="btn ghost sm" type="button" id="pl-copy">Kopiraj prethodnu nedelju</button><button class="btn ghost sm" type="button" id="pl-abs">${ico('plus')} Upiši odsustvo</button></div>
+      <div class="muted" style="font-size:13px">Cela nedelja u tabeli se vidi na računaru.</div></section>`;
+    $('rs-body').innerHTML=h;
+  } else {
   let h=`<section class="card"><div class="spread"><button class="btn ghost sm" type="button" data-wk="-7">${ico('left')}</button><h3>${fmtDs(w0)} – ${fmtD(w1)}</h3><button class="btn ghost sm" type="button" data-wk="7">${ico('right')}</button></div>
     <div class="muted">Klikni polje da upišeš smenu. Godišnji i bolovanje se upisuju sami iz odsustava.</div>
     <div class="scroll"><table class="sch"><thead><tr><th class="p">Radnik</th>${days.map(d=>`<th>${DSH[dow(d)]}<br><span style="font-weight:500">${fmtDs(d)}</span></th>`).join('')}<th>Sati</th></tr></thead><tbody>`;
@@ -578,12 +642,14 @@ async function renderPlan(){
     }
     h+=`<td class="n" style="padding:0 6px;font-weight:700;color:var(--ink)">${fnum(tot)}</td></tr>`;
   }
-  h+=`</tbody></table></div>${ppl.length?'':'<div class="muted">Još nema odobrenih radnika.</div>'}
+  h+=`</tbody></table></div>${ppl.length?'':'<div class="muted">Još nema odobrenih radnika. Odobri ih u Tim → Nalozi.</div>'}
     <div class="row"><button class="btn ghost sm" type="button" id="pl-copy">Kopiraj prethodnu nedelju</button><button class="btn ghost sm" type="button" id="pl-abs">${ico('plus')} Upiši odsustvo</button></div></section>`;
   $('rs-body').innerHTML=h;
+  }
   $('rs-body').onclick=async e=>{
     const b=e.target.closest('button'); if(!b) return;
-    if(b.dataset.wk){ S.schWeek=addDays(S.schWeek,Number(b.dataset.wk)); renderPlan(); return; }
+    if(b.dataset.wk){ S.schWeek=addDays(S.schWeek,Number(b.dataset.wk)); S.schDay=null; renderPlan(); return; }
+    if(b.dataset.day){ S.schDay=b.dataset.day; renderPlan(); return; }
     if(b.id==='pl-abs'){ absForm(); return; }
     if(b.id==='pl-copy'){ if(!(await ask('Kopirati prethodnu nedelju?','Smene iz prethodne nedelje se upisuju u ovu. Postojeći upisi ove nedelje se zamenjuju, a dani sa odsustvom se preskaču.','Kopiraj'))) return;
       try{ const prev=await q(sb.from('schedule').select('*').gte('work_date',addDays(w0,-7)).lte('work_date',addDays(w0,-1)));
@@ -636,7 +702,7 @@ async function renderAbs(){
 // =====================================================================
 async function renderKuhinja(){
   let h=`<section><div class="eyebrow">Kuhinja</div><h1>${S.kTab==='prijem'?'Prijem robe':S.kTab==='otpis'?'Otpis':'Proizvodni nalog'}</h1></section>
-   <div class="seg"><button type="button" data-kt="prijem" aria-pressed="${S.kTab==='prijem'}">${ico('box')} Prijem</button><button type="button" data-kt="otpis" aria-pressed="${S.kTab==='otpis'}">${ico('trash')} Otpis</button><button type="button" data-kt="nalog" aria-pressed="${S.kTab==='nalog'}">${ico('list')} Proizvodni nalog</button></div><div id="k-body" class="stack"></div>`;
+   <div class="seg"><button type="button" data-kt="prijem" aria-pressed="${S.kTab==='prijem'}">${ico('box')} Prijem</button><button type="button" data-kt="otpis" aria-pressed="${S.kTab==='otpis'}">${ico('trash')} Otpis</button><button type="button" data-kt="nalog" aria-pressed="${S.kTab==='nalog'}">${ico('list')} Nalog</button></div><div id="k-body" class="stack"></div>`;
   $('v-kuhinja').innerHTML=h;
   const cat=await q(sb.from('items_catalog').select('*').order('name')); S.cat=cat;
   if(S.kTab==='prijem') return renderPrijem();
@@ -741,7 +807,7 @@ async function renderNalog(){
   if(!S.pr) S.pr=prNew();
   const p=S.pr, t=today();
   const rows=await q(sb.from('production').select('*, production_items(*)').gte('work_date',addDays(t,-6)).order('work_date',{ascending:false}).order('created_at',{ascending:false}));
-  const line=(k,it,i)=>`<div class="it"><input list="${k==='got'?'p-comp':'p-ing'}" data-pi="${k}|${i}|name" value="${esc(it.name)}" placeholder="${k==='got'?'npr. Pire krompir':'npr. Krompir'}"><input data-pi="${k}|${i}|qty" inputmode="decimal" value="${esc(it.qty)}" placeholder="količina"><select data-pi="${k}|${i}|unit">${UNITS.map(u=>`<option ${it.unit===u?'selected':''}>${u}</option>`).join('')}</select><button class="xbtn" type="button" data-pix="${k}|${i}" aria-label="Ukloni">×</button></div>`;
+  const line=(k,it,i)=>`<div class="it pl"><input class="nm" list="${k==='got'?'p-comp':'p-ing'}" data-pi="${k}|${i}|name" value="${esc(it.name)}" placeholder="${k==='got'?'npr. Pire krompir':'npr. Krompir'}"><input data-pi="${k}|${i}|qty" inputmode="decimal" value="${esc(it.qty)}" placeholder="količina"><select data-pi="${k}|${i}|unit">${UNITS.map(u=>`<option ${it.unit===u?'selected':''}>${u}</option>`).join('')}</select><button class="xbtn" type="button" data-pix="${k}|${i}" aria-label="Ukloni">×</button></div>`;
   let h=`<section class="card"><div class="spread"><h3>${p.id?'Izmena naloga':'Nov nalog'}</h3>${p.id?`<button class="btn ghost sm" type="button" id="p-new">Nov nalog</button>`:''}</div>
     <div class="grid2"><label class="f">Datum<input type="date" id="p-date" value="${p.date}"></label><label class="f">Obrok<select id="p-meal">${Object.entries(MEAL).map(([k,v])=>`<option value="${k}" ${p.meal===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
     <div class="stack" style="gap:8px"><b style="color:var(--ink)">1. Šta si tačno utrošio/la</b><div class="muted">Namirnice i količine koje su stvarno otišle u pripremu.</div><div class="items stack" style="gap:6px">${p.used.map((it,i)=>line('used',it,i)).join('')}</div><button class="btn ghost sm" type="button" data-padd="used">${ico('plus')} Dodaj namirnicu</button></div>
@@ -802,14 +868,19 @@ async function renderProfil(){
   for(const k of ['sanitarna','ugovor','licna']){
     const d=docs.find(x=>x.kind===k); const days=d&&d.expires_on?Math.round((new Date(d.expires_on)-new Date(t))/864e5):null;
     const st=!d?'<span class="chip warn">nije ubačeno</span>':d.status==='ceka'?'<span class="chip warn">čeka potvrdu</span>':d.status==='odbijen'?'<span class="chip bad">nije prihvaćeno</span>':days!=null&&days<0?'<span class="chip bad">isteklo</span>':days!=null&&days<=7?'<span class="chip bad">ističe za '+days+' d</span>':'<span class="chip good">u redu</span>';
-    h+=`<div class="doc-row"><div class="ic">${ico(k==='licna'?'id':k==='ugovor'?'doc':'heart')}</div><div style="flex:1;min-width:0"><b style="color:var(--ink)">${DOC[k]}</b><br><small class="muted">${d?(d.indefinite?'na neodređeno':d.expires_on?'važi do '+fmtD(d.expires_on):''):(k==='licna'?'slika lične karte':'')}</small>${d&&d.review_note?`<br><small class="err">${esc(d.review_note)}</small>`:''}</div>${st}<button class="btn ghost sm" type="button" data-doc="${k}" ${S.me.docs_consent_at?'':'disabled'}>${d?'Zameni':'Ubaci'}</button></div>`;
+    h+=`<div class="doc-row"><div class="ic">${ico(k==='licna'?'id':k==='ugovor'?'doc':'heart')}</div><div style="flex:1;min-width:0"><b style="color:var(--ink)">${DOC[k]}</b>${d&&(d.indefinite||d.expires_on)?`<br><small class="muted">${d.indefinite?'na neodređeno':'važi do '+fmtD(d.expires_on)}</small>`:''}<div>${st}</div>${d&&d.review_note?`<small class="err">${esc(d.review_note)}</small>`:''}</div><button class="btn ghost sm" type="button" data-doc="${k}" ${S.me.docs_consent_at?'':'disabled'}>${d?'Zameni':'Ubaci'}</button></div>`;
   }
-  h+=`</section>
+  h+=`</section>`;
+  if(S.admin) h+=`<section class="card"><h3>Administracija</h3><div class="grid2">
+      <button class="tile" type="button" data-goto="podes">${ico('gear','lg')}<span>Podešavanja</span><small class="muted" style="font-weight:500">QR kod, lokacija, mejlovi, agencije, smene</small></button>
+      <a class="tile" href="magacin.html">${ico('box','lg')}<span>Magacin</span><small class="muted" style="font-weight:500">Stanje, fakture, popis — na računaru</small></a></div></section>`;
+  h+=`
     <section class="card"><h3>Podaci</h3><label class="f">Ime i prezime<input id="pf-name" value="${esc(S.me.full_name)}"></label><label class="f">Telefon<input id="pf-phone" type="tel" value="${esc(S.me.phone||'')}"></label>
       <div class="row"><button class="btn sm" type="button" id="pf-save">Sačuvaj</button><button class="btn ghost sm" type="button" id="pf-pass">Promeni lozinku</button><button class="btn ghost sm" type="button" id="pf-out">${ico('out')} Odjavi se</button></div></section>`;
   $('v-profil').innerHTML=h;
   const v=$('v-profil');
   v.onclick=async e=>{ const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.goto){ go(b.dataset.goto); return; }
     if(b.id==='cs-go'){ if(!$('cs-ok').checked){ toast('Označi saglasnost.','bad'); return; } try{ await rpc('consent_give'); S.me.docs_consent_at=new Date().toISOString(); renderProfil(); }catch(err){ toast(errText(err),'bad'); } }
     if(b.dataset.doc) docForm(b.dataset.doc, docs.find(x=>x.kind===b.dataset.doc));
     if(b.id==='pf-save'){ try{ await rpc('my_profile_save',{p_name:$('pf-name').value,p_phone:$('pf-phone').value}); S.me.full_name=$('pf-name').value.trim(); S.me.phone=$('pf-phone').value.trim(); $('me-name').textContent=S.me.full_name; toast('Sačuvano.','good'); }catch(err){ toast(errText(err),'bad'); } }
@@ -863,7 +934,11 @@ async function timDanas(){
   const [on, sch, abs, clk]=await Promise.all([q(sb.from('clock').select('*').is('clock_out',null)), q(sb.from('schedule').select('*').eq('work_date',t)),
     q(sb.from('absences').select('*').in('status',['odobren','prijavljeno']).lte('date_from',t).gte('date_to',t)), q(sb.from('v_hours').select('*').eq('work_date',t))]);
   const ppl=staff().filter(p=>p.role!=='admin'||on.some(o=>o.user_id===p.id));
-  let h=`<section class="card"><div class="spread"><h3>${DAYS[dow(t)]}, ${fmtD(t)}</h3><button class="btn ghost sm" type="button" id="fx-new">${ico('plus')} Ručni upis</button></div><div class="list">`;
+  const exp=ppl.filter(p=>{ const s=sch.find(x=>x.user_id===p.id); return s&&s.shift_code!=='slobodan'&&!abs.some(a=>a.user_id===p.id); });
+  const nOn=ppl.filter(p=>on.some(o=>o.user_id===p.id)).length, nMiss=exp.filter(p=>!clk.some(c=>c.user_id===p.id)).length, nAbs=ppl.filter(p=>abs.some(a=>a.user_id===p.id)).length;
+  let h=`<div class="tiles"><div class="tile"><span class="muted" style="font-weight:600">Na poslu</span><b class="n">${nOn}</b></div><div class="tile ${nMiss?'alert':''}"><span class="muted" style="font-weight:600">Nije došlo</span><b class="n">${nMiss}</b></div><div class="tile"><span class="muted" style="font-weight:600">Odsutno</span><b class="n">${nAbs}</b></div></div>
+    <section class="card"><div class="spread"><h3>${DAYS[dow(t)]}, ${fmtD(t)}</h3><button class="btn ghost sm" type="button" id="fx-new">${ico('plus')} Ručni upis</button></div>
+    ${!ppl.length?'<div class="muted">Još nema odobrenih radnika. Kad se kuvari registruju, odobri ih u tabu Nalozi.</div>':!exp.length&&!clk.length?'<div class="muted">Danas niko nije u rasporedu i niko se nije čekirao.</div>':''}<div class="list">`;
   for(const p of ppl){ const o=on.find(x=>x.user_id===p.id), s=sch.find(x=>x.user_id===p.id), a=abs.find(x=>x.user_id===p.id), c=clk.filter(x=>x.user_id===p.id);
     const st=a?`<span class="chip ${a.kind==='bolovanje'?'bad':'good'}">${esc(ABS[a.kind])}</span>`:o?'<span class="chip good">na poslu</span>':c.length?'<span class="chip">otišao/la</span>':s&&s.shift_code!=='slobodan'?'<span class="chip warn">nije došao/la</span>':'<span class="chip">slobodan</span>';
     h+=`<div class="li"><div class="av">${initials(p.full_name)}</div><div class="t"><b>${esc(p.full_name)}</b><small>${s?esc(shiftName(s.shift_code))+(shiftTime(s)?' · '+shiftTime(s):''):'nema u rasporedu'}${c.length?' · '+c.map(x=>hm(x.clock_in)+'–'+(x.clock_out?hm(x.clock_out):'…')).join(', '):''}</small></div>${st}${c.length?`<button class="btn ghost sm" type="button" data-fx="${c[0].id}" aria-label="Ispravi">✎</button>`:''}</div>`; }
@@ -967,6 +1042,7 @@ async function renderPodes(){
   $('qr-print').innerHTML=`<img src="logo.svg" alt="" style="height:22mm"><div style="font:700 28px var(--f)">Skeniraj u aplikaciji<br>za DOLAZAK i ODLAZAK</div>${svg}<div style="font-size:16px">Nutribox kuhinja</div>`;
   const ag=s.agencies||[], T=s.shift_templates||[];
   $('v-podes').innerHTML=`<section><div class="eyebrow">Podešavanja</div><h1>Administrator</h1></section>
+   <a class="card dark" href="magacin.html" style="text-decoration:none;flex-direction:row;align-items:center;gap:14px">${ico('box','lg')}<div style="flex:1"><h3>Magacin</h3><div class="muted">Stanje, fakture, popis, otpis, troškovi i prenos u glavni magacin — otvara se na računaru.</div></div>${ico('right')}</a>
    <div class="grid2">
    <section class="card"><h3>${ico('qr')} QR kod za zid u kuhinji</h3><div style="max-width:220px">${svg}</div><div class="muted">Odštampaj i zalepi pored ulaza u kuhinju. Ako neko pošalje sliku koda, napravi nov kod i stari odmah prestaje da važi.</div>
      <div class="row"><button class="btn" type="button" id="qr-print-btn">${ico('print')} Štampaj</button><button class="btn ghost" type="button" id="qr-new">Nov QR kod</button></div></section>
