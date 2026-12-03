@@ -241,7 +241,7 @@ const itemByName = n => { const s=String(n||'').trim().toLowerCase(); if(!s) ret
 // ---------- navigacija ----------
 const NAV=[['Pregled',[['pregled','home','Pregled']]],
   ['Magacin',[['stanje','box','Stanje'],['dokumenti','doc','Dokumenti'],['sifarnik','list','Šifarnik']]],
-  ['Izveštaji',[['otpisi','trash','Otpisi'],['troskovi','coin','Troškovi']]],
+  ['Izveštaji',[['foodcost','coin','Food cost i profit'],['otpisi','trash','Otpisi'],['troskovi','coin','Troškovi']]],
   ['Glavni sistem',[['prenos','send','Prenos u glavni magacin']]]];
 function renderSide(){
   const badge={dokumenti:S.cntDraft, prenos:S.cntTransfer};
@@ -253,7 +253,7 @@ $('side').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if
 async function go(v){
   S.doc=null; S.view=v; renderSide(); if(location.hash!=='#'+v) history.replaceState(null,'','#'+v); window.scrollTo(0,0);
   $('main').innerHTML='<div class="empty">Učitavam…</div>';
-  try{ await ({pregled:vPregled,stanje:vStanje,dokumenti:vDokumenti,sifarnik:vSifarnik,otpisi:vOtpisi,troskovi:vTroskovi,prenos:vPrenos,podes:vPodes}[v]||vPregled)(); }
+  try{ await ({pregled:vPregled,stanje:vStanje,dokumenti:vDokumenti,sifarnik:vSifarnik,otpisi:vOtpisi,troskovi:vTroskovi,foodcost:vFoodcost,prenos:vPrenos,podes:vPodes}[v]||vPregled)(); }
   catch(e){ $('main').innerHTML=`<div class="note warn">${esc(errText(e))}</div>`; }
 }
 const head=(eyebrow,title,right)=>`<div class="spread"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1></div><div class="row noprint">${right||''}</div></div>`;
@@ -715,6 +715,92 @@ async function vTroskovi(){
      <table class="t"><tbody>${arr.map(l=>`<tr class="click" data-doc="${l.doc.id}"><td style="width:110px">${fmtD(l.doc.doc_date)}</td><td>${esc(l.name)}</td><td class="n">${l.qty!=null?fnum(l.qty,2)+' '+esc(l.unit||''):''}</td><td class="n" style="width:140px">${money(l.amount)}</td></tr>`).join('')}</tbody></table></section>`).join('')||'<section class="card"><div class="empty">Nema troškova u ovom periodu.</div></section>'}</div>`;
   bindPeriod('tr-p',P,vTroskovi);
   $('tr-csv').onclick=()=>csv(`troskovi-${P.from}-${P.to}.csv`,[['Datum','Dobavljač','Stavka','Količina','Jedinica','RSD bez PDV']].concat(L.map(l=>[l.doc.doc_date,l.doc.supplier,l.name,l.qty,l.unit,l.amount])));
+}
+
+// =====================================================================
+// FOOD COST I PROFIT
+const SLOT={dorucak:'Doručak',uzina:'Užina',rucak:'Ručak',vecera:'Večera'};
+const pct = v => v==null?'—':Number(v).toLocaleString('sr-Latn',{maximumFractionDigits:1})+' %';
+async function vFoodcost(){
+  const P=S.fcP=S.fcP||{from:addDays(today(),-6),to:today()};
+  const [D,set,rules]=await Promise.all([
+    rpc('fc_days',{p_from:P.from,p_to:P.to}),
+    q(sb.from('settings').select('fc_prep_offset,fc_vat_sale').eq('id',1)),
+    q(sb.from('fc_pack_rules').select('*').order('scope').order('slot').order('size'))]);
+  const st=set[0]||{fc_prep_offset:1,fc_vat_sale:10};
+  const sum=k=>D.reduce((a,d)=>a+Number(d[k]||0),0);
+  const rev=sum('revenue_net'), food=sum('food'), waste=sum('waste'), pack=sum('pack'), cost=sum('cost'), prof=sum('profit');
+  const cust=sum('customers'), days=D.filter(d=>d.customers>0).length;
+  const missing=D.filter(d=>!d.imported).length, noFood=D.filter(d=>d.customers>0 && Number(d.food)===0).length;
+  const fp=rev>0?(food+waste)/rev*100:null;
+  const packItems=S.items.filter(i=>i.active && i.grp==='ambalaza');
+  $('main').innerHTML=`<div class="stack">${head('Izveštaji','Food cost i profit',`<button class="btn ghost" type="button" id="fc-csv">${ico('dl')} CSV</button>`)}${periodBar('fc-p',P)}
+   ${missing?`<div class="note warn">Za ${missing} ${missing===1?'dan':'dana'} u periodu još nisu uvezeni korisnici iz nutribox.dev. Uvoz radi Claude svako veče.</div>`:''}
+   ${noFood?`<div class="note warn">Za ${noFood} ${noFood===1?'dan':'dana'} sa korisnicima nema proknjiženog utroška (proizvodnog naloga). Dok kuvari ne popune nalog i ti ga ne proknjižiš, food cost tog dana je 0.</div>`:''}
+   <div class="kpis">
+    <div class="kpi dark"><small>Prihod bez PDV-a</small><b>${rsd(rev)}</b><span>${cust} korisnik-dana · ${days} dana dostave</span></div>
+    <div class="kpi"><small>Hrana + otpis</small><b>${rsd(food+waste)}</b><span>food cost ${pct(fp)} (cilj 30 %)</span></div>
+    <div class="kpi"><small>Ambalaža</small><b>${rsd(pack)}</b><span>${cust?money(pack/cust)+' RSD po korisniku':'—'}</span></div>
+    <div class="kpi ${prof<0?'alert':''}"><small>Profit (prihod − hrana − otpis − ambalaža)</small><b>${rsd(prof)}</b><span>${cust?money(prof/cust)+' RSD po korisniku dnevno':'—'}</span></div>
+   </div>
+   <section class="card"><div class="spread"><h3>Po danu dostave</h3><span class="muted">Klikni dan za obračun po korisniku</span></div><div class="scroll"><table class="t"><thead><tr>
+    <th>Dan dostave</th><th class="n">Korisnika</th><th class="n">Obroka</th><th class="n">Prihod bez PDV</th><th class="n">Hrana</th><th class="n">Otpis</th><th class="n">Ambalaža</th><th class="n">Profit</th><th class="n">Food cost</th><th class="n">Po korisniku</th></tr></thead><tbody>
+    ${D.slice().reverse().map(d=>`<tr class="click" data-fcday="${d.day}"><td><b>${fmtD(d.day)}</b>${d.imported?'':' <span class="chip warn">nije uvezeno</span>'}<div class="muted">nalog od ${fmtD(d.prep_day)}</div></td>
+     <td class="n">${d.customers}</td><td class="n">${d.meals}</td><td class="n">${money(d.revenue_net)}</td><td class="n">${money(d.food)}</td><td class="n">${money(d.waste)}</td><td class="n">${money(d.pack)}</td>
+     <td class="n"><b style="color:${Number(d.profit)<0?'var(--bad)':'var(--ink)'}">${money(d.profit)}</b></td><td class="n">${pct(d.food_pct)}</td><td class="n">${d.customers?money(d.profit/d.customers):'—'}</td></tr>`).join('')}
+    </tbody></table></div></section>
+   <section class="card"><div class="spread"><div><h3>Ambalaža — šta se troši</h3><div class="muted">Aplikacija sama računa kutije i kese iz broja korisnika i obroka. Cena je prosečna nabavna cena iz magacina (sa faktura). Razliku ispravlja nedeljni popis ambalaže.</div></div>
+     <button class="btn sm" type="button" id="fc-add">${ico('plus')} Dodaj pravilo</button></div>
+    ${packItems.length?'':`<div class="note warn">U šifarniku još nema ambalaže. Dodaj kutije i kese u <b>Šifarnik</b> sa grupom „Ambalaža“ (jedinica kom), pa ih ubaci fakturom od dobavljača da bi imale cenu.</div>`}
+    <table class="t"><thead><tr><th>Kada se troši</th><th>Veličina</th><th>Ambalaža</th><th class="n">Količina</th><th class="n">Cena/kom</th><th></th></tr></thead><tbody>
+     ${rules.map(r=>{ const it=S.itemsById[r.item_id]||{}; return `<tr><td>${r.scope==='dostava'?'Po dostavi (po korisniku)':r.slot?'Po obroku: '+SLOT[r.slot]:'Po svakom obroku'}</td><td>${r.size||'sve'}</td><td><b>${esc(it.name||'?')}</b>${r.note?`<div class="muted">${esc(r.note)}</div>`:''}</td><td class="n">${fnum(r.qty,2)}</td><td class="n" data-price="${r.item_id}">…</td>
+      <td class="n"><button class="btn ghost sm" type="button" data-fcdel="${r.id}">Obriši</button></td></tr>`; }).join('')||'<tr><td colspan="6" class="empty">Još nema pravila. Npr. „Po dostavi: Kesa — 1“, „Po obroku Ručak, veličina L: Kutija 1000 ml — 1“.</td></tr>'}
+    </tbody></table>
+    <div class="row"><label class="muted">Nacrt utroška ambalaže za dan dostave</label><input type="date" id="fc-pd" value="${today()}" style="width:170px"><button class="btn ghost sm" type="button" id="fc-pdb">${ico('box')} Napravi nacrt</button></div>
+   </section>
+   <section class="card"><h3>Kako se računa</h3>
+    <div class="muted">• <b>Prihod</b>: uplata korisnika iz nutribox.dev podeljena na broj osoba i dana paketa, pa umanjena za PDV od <input type="number" id="fc-vat" value="${st.fc_vat_sale}" style="width:70px;display:inline-block;min-height:30px"> %.<br>
+     • <b>Hrana</b>: proknjiženi utrošak iz proizvodnih naloga, a <b>otpis</b> proknjiženi otpis — sa dana pripreme. Nalog od dana D−<input type="number" id="fc-off" value="${st.fc_prep_offset}" min="0" max="3" style="width:60px;display:inline-block;min-height:30px"> hrani dostavu dana D.<br>
+     • Trošak hrane i otpisa deli se na korisnike po veličini paketa (XS 1300 · S 1600 · M 2000 · L 2600 · XL 3000 kcal) i broju obroka.<br>
+     • <b>Ambalaža</b>: po pravilima iznad. Dostava i plate nisu uračunati.</div>
+    <div class="row"><button class="btn sm" type="button" id="fc-sv">Sačuvaj podešavanja</button></div></section></div>`;
+  bindPeriod('fc-p',P,vFoodcost);
+  rules.forEach(r=>{ rpc('fc_unit_price',{p_item:r.item_id}).then(v=>{ document.querySelectorAll(`[data-price="${r.item_id}"]`).forEach(td=>td.textContent=money(v)); }).catch(()=>{}); });
+  $('main').querySelectorAll('[data-fcday]').forEach(tr=>tr.onclick=()=>fcDayModal(tr.dataset.fcday));
+  $('main').querySelectorAll('[data-fcdel]').forEach(b=>b.onclick=async()=>{ if(!await ask('Obriši pravilo?','Ambalaža iz ovog pravila više se neće računati.','Obriši',true)) return;
+    try{ await q(sb.from('fc_pack_rules').delete().eq('id',b.dataset.fcdel)); toast('Obrisano.','good'); vFoodcost(); }catch(e){ toast(errText(e),'bad'); } });
+  $('fc-add').onclick=()=>fcRuleModal(packItems);
+  $('fc-sv').onclick=async()=>{ try{ await q(sb.from('settings').update({fc_vat_sale:Number($('fc-vat').value||10),fc_prep_offset:Number($('fc-off').value||0)}).eq('id',1)); toast('Sačuvano.','good'); vFoodcost(); }catch(e){ toast(errText(e),'bad'); } };
+  $('fc-pdb').onclick=async()=>{ try{ const id=await rpc('fc_pack_draft',{p_day:$('fc-pd').value}); toast('Nacrt utroška ambalaže je spreman. Pregledaj i proknjiži ga.','good'); await loadCounts(); openDoc(id); }catch(e){ toast(errText(e),'bad'); } };
+  $('fc-csv').onclick=()=>csv(`food-cost-${P.from}-${P.to}.csv`,[['Dan dostave','Dan pripreme','Korisnika','Obroka','Prihod sa PDV','Prihod bez PDV','Hrana','Otpis','Ambalaža','Profit','Food cost %']].concat(D.map(d=>[d.day,d.prep_day,d.customers,d.meals,d.revenue,d.revenue_net,d.food,d.waste,d.pack,d.profit,d.food_pct])));
+}
+function fcRuleModal(packItems){
+  const opts=(packItems.length?packItems:S.items.filter(i=>i.active)).map(i=>`<option value="${i.id}">${esc(i.name)}${i.grp==='ambalaza'?'':' ('+esc(GRP[i.grp]||i.grp)+')'}</option>`).join('');
+  modal(`<h2>Pravilo za ambalažu</h2>
+   <label class="f">Kada se troši<select id="fr-scope"><option value="dostava">Po dostavi — jednom po korisniku dnevno (npr. kesa)</option><option value="obrok">Po obroku</option></select></label>
+   <label class="f" id="fr-slot-l" hidden>Obrok<select id="fr-slot"><option value="">Svaki obrok</option>${Object.entries(SLOT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+   <label class="f">Veličina paketa<select id="fr-size"><option value="">Sve veličine</option>${['XS','S','M','L','XL'].map(s=>`<option>${s}</option>`).join('')}</select></label>
+   <label class="f">Ambalaža<select id="fr-item">${opts}</select></label>
+   <label class="f">Količina<input type="number" id="fr-qty" value="1" min="0.01" step="0.01"></label>
+   <label class="f">Napomena<input id="fr-note" placeholder="npr. kraft činija 1000 ml za ručak"></label>
+   <div class="row"><button class="btn" id="fr-ok" type="button">Sačuvaj</button><button class="btn ghost" type="button" onclick="closeModal()">Otkaži</button></div>`);
+  $('fr-scope').onchange=()=>{ $('fr-slot-l').hidden=$('fr-scope').value!=='obrok'; };
+  $('fr-ok').onclick=async()=>{ const rec={scope:$('fr-scope').value, slot:$('fr-scope').value==='obrok'?($('fr-slot').value||null):null, size:$('fr-size').value||null, item_id:$('fr-item').value, qty:Number($('fr-qty').value||1), note:$('fr-note').value.trim()||null};
+    if(!rec.item_id){ toast('Izaberi ambalažu.','bad'); return; }
+    try{ await q(sb.from('fc_pack_rules').insert(rec)); closeModal(); toast('Pravilo je dodato.','good'); vFoodcost(); }catch(e){ toast(errText(e),'bad'); } };
+}
+async function fcDayModal(day){
+  modal('<div class="empty">Učitavam…</div>',true);
+  try{
+    const R=await rpc('fc_customers',{p_day:day});
+    const t=k=>R.reduce((a,r)=>a+Number(r[k]||0),0);
+    modal(`<div class="spread"><div><div class="eyebrow">Dan dostave</div><h2>${fmtD(day)} — po korisniku</h2></div><div class="row"><button class="btn ghost sm" type="button" id="fd-csv">${ico('dl')} CSV</button><button class="btn ghost sm" type="button" onclick="closeModal()">Zatvori</button></div></div>
+     ${R.length?'':'<div class="note warn">Za ovaj dan nema uvezenih korisnika.</div>'}
+     <div class="scroll" style="max-height:60vh"><table class="t"><thead><tr><th>Korisnik</th><th>Veličina</th><th>Paket</th><th class="n">Obroka</th><th class="n">Prihod bez PDV</th><th class="n">Hrana</th><th class="n">Otpis</th><th class="n">Ambalaža</th><th class="n">Profit</th><th class="n">Food cost</th></tr></thead><tbody>
+     ${R.map(r=>`<tr><td><b>${esc(r.customer)}</b><div class="muted">${esc(r.diet||'')}</div></td><td>${esc(r.size||'—')}</td><td class="muted">${esc(r.package||'')}</td><td class="n">${r.meals}</td><td class="n">${Number(r.revenue)?money(r.revenue_net):'<span class="chip warn">nema uplate</span>'}</td><td class="n">${money(r.food)}</td><td class="n">${money(r.waste)}</td><td class="n">${money(r.pack)}</td><td class="n"><b style="color:${Number(r.profit)<0?'var(--bad)':'var(--ink)'}">${money(r.profit)}</b></td><td class="n">${pct(r.food_pct)}</td></tr>`).join('')}
+     </tbody><tfoot><tr><th>Ukupno ${R.length}</th><th></th><th></th><th class="n">${t('meals')}</th><th class="n">${money(t('revenue_net'))}</th><th class="n">${money(t('food'))}</th><th class="n">${money(t('waste'))}</th><th class="n">${money(t('pack'))}</th><th class="n">${money(t('profit'))}</th><th></th></tr></tfoot></table></div>`,true);
+    $('fd-csv').onclick=()=>csv(`food-cost-${day}.csv`,[['Korisnik','Veličina','Ishrana','Paket','Obroka','Prihod sa PDV','Prihod bez PDV','Hrana','Otpis','Ambalaža','Profit','Food cost %']].concat(R.map(r=>[r.customer,r.size,r.diet,r.package,r.meals,r.revenue,r.revenue_net,r.food,r.waste,r.pack,r.profit,r.food_pct])));
+  }catch(e){ modal(`<div class="note warn">${esc(errText(e))}</div><div class="row"><button class="btn ghost" type="button" onclick="closeModal()">Zatvori</button></div>`); }
 }
 
 // =====================================================================
