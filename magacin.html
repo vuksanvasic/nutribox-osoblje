@@ -738,7 +738,7 @@ async function vFoodcost(){
     q(sb.from('fc_pack_rules').select('*').order('scope').order('slot').order('size'))]);
   const st=set[0]||{fc_prep_offset:1,fc_vat_sale:10};
   const fcStart=st.fc_start||'2026-12-03';
-  const D=DA.filter(d=>(d.prep_day||d.day)>=fcStart), skipped=DA.length-D.length;
+  const D=DA.filter(d=>d.day>=fcStart), skipped=DA.length-D.length;
   const sum=k=>D.reduce((a,d)=>a+Number(d[k]||0),0);
   const rev=sum('revenue_net'), food=sum('food'), waste=sum('waste'), pack=sum('pack'), cost=sum('cost'), prof=sum('profit');
   const cust=sum('customers'), days=D.filter(d=>d.customers>0).length;
@@ -746,7 +746,7 @@ async function vFoodcost(){
   const fp=rev>0?(food+waste)/rev*100:null;
   const packItems=S.items.filter(i=>i.active && i.grp==='ambalaza');
   $('main').innerHTML=`<div class="stack">${head('Izveštaji','Food cost i profit',`<button class="btn ghost" type="button" id="fc-csv">${ico('dl')} CSV</button>`)}${periodBar('fc-p',P)}
-   <div class="note">Food cost se meri od proizvodnog naloga ${fmtD(fcStart)} — dani pre toga se ne računaju${skipped?` (u ovom periodu izostavljeno: ${skipped} ${skipped===1?'dan':'dana'})`:''}.</div>
+   <div class="note">Food cost se meri od dana dostave ${fmtD(fcStart)} — dani pre toga se ne računaju${skipped?` (u ovom periodu izostavljeno: ${skipped} ${skipped===1?'dan':'dana'})`:''}.</div>
    ${missing?`<div class="note warn">Za ${missing} ${missing===1?'dan':'dana'} u periodu još nisu uvezeni korisnici iz nutribox.dev. Uvoz radi Claude svako veče.</div>`:''}
    ${noFood?`<div class="note warn">Za ${noFood} ${noFood===1?'dan':'dana'} sa korisnicima nema proknjiženog utroška (proizvodnog naloga). Dok kuvari ne popune nalog i ti ga ne proknjižiš, food cost tog dana je 0.</div>`:''}
    <div class="kpis">
@@ -775,7 +775,7 @@ async function vFoodcost(){
      • <b>Hrana</b>: proknjiženi utrošak iz proizvodnih naloga, a <b>otpis</b> proknjiženi otpis — sa dana pripreme. Nalog od dana D−<input type="number" id="fc-off" value="${st.fc_prep_offset}" min="0" max="3" style="width:60px;display:inline-block;min-height:30px"> hrani dostavu dana D.<br>
      • Trošak hrane i otpisa deli se na korisnike po veličini paketa (XS 1300 · S 1600 · M 2000 · L 2600 · XL 3000 kcal) i broju obroka.<br>
      • <b>Ambalaža</b>: po pravilima iznad. Dostava i plate nisu uračunati.<br>
-     • Food cost se meri od naloga od <input type="date" id="fc-start" value="${fcStart}" style="width:170px;display:inline-block;min-height:30px"> — dostave pre toga se ne računaju.</div>
+     • Food cost se meri od dana dostave <input type="date" id="fc-start" value="${fcStart}" style="width:170px;display:inline-block;min-height:30px"> — dostave pre toga se ne računaju.</div>
     <div class="row"><button class="btn sm" type="button" id="fc-sv">Sačuvaj podešavanja</button></div></section></div>`;
   bindPeriod('fc-p',P,vFoodcost);
   rules.forEach(r=>{ rpc('fc_unit_price',{p_item:r.item_id}).then(v=>{ document.querySelectorAll(`[data-price="${r.item_id}"]`).forEach(td=>td.textContent=money(v)); }).catch(()=>{}); });
