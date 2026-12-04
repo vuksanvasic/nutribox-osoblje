@@ -82,7 +82,8 @@ begin
     srt := 0;
     for i in select * from public.production_items
               where production_id = pid and kind = 'utroseno'
-                and not (grp is not null and comps ? lower(trim(name)))   -- komponenta iz istog naloga nije sa stanja
+                and not (grp is not null and comps ? lower(trim(name))     -- druga komponenta istog naloga nije sa stanja
+                         and (comps->>lower(trim(name)))::int <> grp)
               order by grp nulls first, ctid loop
       for e in select * from (values
           (1, i.qty * (1 - coalesce((fn->>i.grp::text)::numeric,0) - coalesce((ft->>i.grp::text)::numeric,0)), null::text),
