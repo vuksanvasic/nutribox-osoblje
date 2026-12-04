@@ -152,6 +152,9 @@ const rsd = v => v==null?'—':Number(v).toLocaleString('sr-Latn',{maximumFracti
 const GRP={meso_riba:'Meso, riba, jaja',voce_povrce:'Voće i povrće',zitarice:'Žitarice i skrob',mlecni:'Mlečni proizvodi',ulja_masti:'Ulja i masti',suvo_zacini:'Suva roba i začini',ambalaza:'Ambalaža',potrosni:'Potrošni materijal',ostalo:'Ostalo'};
 const KIND={prijem:'Prijem / faktura',otpis:'Otpis',utrosak:'Utrošak',popis:'Popis'};
 const KSH={prijem:'Prijem',otpis:'Otpis',utrosak:'Utrošak',popis:'Popis'};
+const dk=d=>d&&d.src_table==='production_topli'?'Topli obrok':KSH[d.kind];
+const dkL=d=>d&&d.src_table==='production_topli'?'Topli obrok':KIND[d.kind];
+const isTopli=l=>l.doc&&l.doc.src_table==='production_topli';
 const ST={nacrt:['Nacrt','warn'],proknjizen:['Proknjižen','good'],storniran:['Storniran','gray']};
 const UNITS=['kg','g','l','kom'];
 const IC={
@@ -296,7 +299,7 @@ async function vPregled(){
    <div class="grid2" style="align-items:start">
     <section class="card"><div class="spread"><h2>Čeka knjiženje</h2><a href="#" data-go="dokumenti|nacrt" class="muted">Svi →</a></div>
      ${drafts.length?`<table class="t"><thead><tr><th>Datum</th><th>Dokument</th><th>Od</th><th class="n">Stavke</th></tr></thead><tbody>${drafts.map(d=>{ const miss=(d.inv_lines||[]).filter(l=>l.kind==='roba'&&!l.item_id).length;
-       return `<tr class="click" data-doc="${d.id}"><td>${fmtD(d.doc_date)}</td><td><b>${KSH[d.kind]}</b> ${d.supplier?'· '+esc(d.supplier):''}</td><td>${esc(d.src_table?'kuhinja — '+(S.people[d.created_by]||''):(S.people[d.created_by]||''))}</td><td class="n">${(d.inv_lines||[]).length}${miss?` <span class="chip warn">${miss} neupareno</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Sve je proknjiženo.</div>'}</section>
+       return `<tr class="click" data-doc="${d.id}"><td>${fmtD(d.doc_date)}</td><td><b>${dk(d)}</b> ${d.supplier?'· '+esc(d.supplier):''}</td><td>${esc(d.src_table?'kuhinja — '+(S.people[d.created_by]||''):(S.people[d.created_by]||''))}</td><td class="n">${(d.inv_lines||[]).length}${miss?` <span class="chip warn">${miss} neupareno</span>`:''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Sve je proknjiženo.</div>'}</section>
     <section class="card"><div class="spread"><h2>Za poručivanje</h2><a href="#" data-go="stanje|ispod" class="muted">Stanje →</a></div>
      ${low.length?`<table class="t"><thead><tr><th>Namirnica</th><th class="n">Stanje</th><th class="n">Minimum</th></tr></thead><tbody>${low.slice(0,12).map(s=>`<tr class="click" data-card="${s.id}"><td><b>${esc(s.name)}</b></td><td class="n">${fnum(s.qty,2)} ${s.unit}</td><td class="n">${fnum(s.min_qty,2)} ${s.unit}</td></tr>`).join('')}</tbody></table>`
        :'<div class="empty">Nema namirnica ispod minimuma.<br><small>Minimum se upisuje u Šifarniku.</small></div>'}
@@ -368,7 +371,7 @@ async function vDokumenti(){
     <input id="df-q" placeholder="Dobavljač, broj fakture…" value="${esc(F.q)}"></div>
    <section class="card"><div class="scroll">${rows.length?`<table class="t"><thead><tr><th>#</th><th>Datum</th><th>Vrsta</th><th>Dobavljač / opis</th><th>Broj</th><th>Uneo</th><th class="n">Stavke</th><th class="n">Iznos bez PDV-a</th><th>Status</th></tr></thead><tbody>
     ${rows.map(d=>{ const L=d.inv_lines||[]; const miss=L.filter(l=>l.kind==='roba'&&!l.item_id).length; const amt=L.reduce((a,l)=>a+Number(l.amount||0),0);
-     return `<tr class="click" data-doc="${d.id}"><td class="muted">${d.no}</td><td>${fmtD(d.doc_date)}</td><td><b>${KSH[d.kind]}</b></td><td>${esc(d.supplier||d.note||'')}</td><td>${esc(d.doc_number||'')}</td><td class="muted">${d.src_table?'kuhinja · ':''}${esc(S.people[d.created_by]||'')}</td><td class="n">${L.length}${miss?` <span class="chip warn">${miss} neupareno</span>`:''}</td><td class="n">${d.kind==='popis'?'':money(amt)}</td><td><span class="chip ${ST[d.status][1]}">${ST[d.status][0]}</span>${d.transferred_at?' <span class="chip dark">preneto</span>':''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Nema dokumenata za ovaj izbor.</div>'}</div></section></div>`;
+     return `<tr class="click" data-doc="${d.id}"><td class="muted">${d.no}</td><td>${fmtD(d.doc_date)}</td><td><b>${dk(d)}</b></td><td>${esc(d.supplier||d.note||'')}</td><td>${esc(d.doc_number||'')}</td><td class="muted">${d.src_table?'kuhinja · ':''}${esc(S.people[d.created_by]||'')}</td><td class="n">${L.length}${miss?` <span class="chip warn">${miss} neupareno</span>`:''}</td><td class="n">${d.kind==='popis'?'':money(amt)}</td><td><span class="chip ${ST[d.status][1]}">${ST[d.status][0]}</span>${d.transferred_at?' <span class="chip dark">preneto</span>':''}</td></tr>`; }).join('')}</tbody></table>`:'<div class="empty">Nema dokumenata za ovaj izbor.</div>'}</div></section></div>`;
   $('df-kind').onclick=e=>{ const b=e.target.closest('[data-k]'); if(b){ F.kind=b.dataset.k; vDokumenti(); } };
   $('df-st').onchange=e=>{ F.status=e.target.value; vDokumenti(); };
   $('df-from').onchange=e=>{ F.from=e.target.value; vDokumenti(); }; $('df-to').onchange=e=>{ F.to=e.target.value; vDokumenti(); };
@@ -410,10 +413,12 @@ async function renderDoc(){
   const T=docTotals();
   const src=d.src_table==='receipts'?'Kuvar je primio robu i uslikao dokument. Prepiši stavke sa fakture (cene bez PDV-a), upari ih sa šifarnikom i proknjiži.':
             d.src_table==='waste'?'Otpis koji su kuvari upisali danas. Proveri količine i proknjiži — vrednost se računa po prosečnoj ceni.':
-            d.src_table==='production'?'Utrošak iz proizvodnog naloga kuvara. Proveri i proknjiži.':'';
+            d.src_table==='production'?'Utrošak iz proizvodnog naloga kuvara: ono što je otišlo korisnicima (bez neutrošenog i toplog obroka). Proveri i proknjiži.':
+            d.src_table==='production_otpis'?'Otpis iz proizvodnog naloga kuvara: otpad pri čišćenju i neutrošena (bačena) hrana, preračunata na namirnice po recepturi komponente. Proveri i proknjiži.':
+            d.src_table==='production_topli'?'Topli obrok iz proizvodnog naloga: hrana koju su pojeli zaposleni, preračunata na namirnice. Knjiži se kao izlaz sa stanja, ali se u izveštajima vodi odvojeno od otpisa.':'';
   $('main').innerHTML=`<div class="stack">
-   <div class="spread"><div><a href="#" id="dc-back" class="muted noprint">${ico('left')} Dokumenti</a><div class="eyebrow" style="margin-top:6px">${KIND[d.kind]}${d.no?' · #'+d.no:''}</div>
-     <h1>${P?(esc(d.supplier)||'Nova faktura'):KIND[d.kind]+' — '+fmtD(d.doc_date)}</h1></div>
+   <div class="spread"><div><a href="#" id="dc-back" class="muted noprint">${ico('left')} Dokumenti</a><div class="eyebrow" style="margin-top:6px">${dkL(d)}${d.no?' · #'+d.no:''}</div>
+     <h1>${P?(esc(d.supplier)||'Nova faktura'):dkL(d)+' — '+fmtD(d.doc_date)}</h1></div>
     <div class="row noprint"><span class="chip ${ST[d.status][1]}">${ST[d.status][0]}</span>${d.transferred_at?'<span class="chip dark">preneto u glavni magacin</span>':''}
      ${ed?`<button class="btn ghost" type="button" id="dc-save">Sačuvaj nacrt</button><button class="btn" type="button" id="dc-post">${ico('check')} Proknjiži</button>${d.id?`<button class="btn ghost" type="button" id="dc-del" style="color:var(--bad)">Obriši</button>`:''}`
         :d.status==='proknjizen'?`<button class="btn ghost" type="button" onclick="print()">${ico('print')} Štampaj</button><button class="btn danger" type="button" id="dc-storno">Storniraj</button>`:`<button class="btn ghost" type="button" onclick="print()">${ico('print')} Štampaj</button>`}</div></div>
@@ -688,20 +693,24 @@ async function postedLines(kind, P){
 }
 async function vOtpisi(){
   const P=S.otpP=S.otpP||{from:addDays(today(),-29),to:today()};
-  const L=await postedLines('otpis',P);
+  const LA=await postedLines('otpis',P), L=LA.filter(l=>!isTopli(l)), LT=LA.filter(isTopli);
   const by=(f)=>{ const m={}; L.forEach(l=>{ const k=f(l); (m[k]=m[k]||{k,amt:0,n:0,qty:{}}); m[k].amt+=Number(l.amount||0); m[k].n++; }); return Object.values(m).sort((a,b)=>b.amt-a.amt); };
   const tot=L.reduce((a,l)=>a+Number(l.amount||0),0);
-  const byItem=by(l=>(S.itemsById[l.item_id]||{}).name||l.name), byReason=by(l=>String(l.reason||'bez razloga').split(' — ')[0].trim().toLowerCase()), byWho=by(l=>String(l.reason||'').split(' — ')[1]||S.people[l.doc.created_by]||'—');
+  const byItem=by(l=>(S.itemsById[l.item_id]||{}).name||l.name), byReason=by(l=>String(l.reason||'bez razloga').split(' — ')[0].replace(/\s*\(.*\)\s*$/,'').trim().toLowerCase()), byWho=by(l=>String(l.reason||'').split(' — ')[1]||S.people[l.doc.created_by]||'—');
+  const tTot=LT.reduce((a,l)=>a+Number(l.amount||0),0);
+  const neu=(()=>{ const m={}; L.forEach(l=>{ const r=String(l.reason||''); if(!/^neutrošeno/i.test(r)) return; const k=(r.match(/\(([^)]*)\)/)||[])[1]||'—'; (m[k]=m[k]||{k,amt:0,n:0}); m[k].amt+=Number(l.amount||0); m[k].n++; }); return Object.values(m).sort((a,b)=>b.amt-a.amt); })();
   const top=(arr)=>arr.slice(0,10).map(r=>`<tr><td>${esc(r.k)}</td><td class="n">${r.n}</td><td class="n"><b>${money(r.amt)}</b></td><td style="width:30%"><div class="bar"><i style="width:${tot?Math.round(r.amt/arr[0].amt*100):0}%"></i></div></td></tr>`).join('');
   $('main').innerHTML=`<div class="stack">${head('Izveštaji','Otpisi',`<button class="btn ghost" type="button" id="ot-csv">${ico('dl')} CSV</button>`)}${periodBar('ot-p',P)}
-   <div class="kpis"><div class="kpi dark"><small>Otpisano u periodu</small><b>${rsd(tot)}</b><span>${L.length} stavki, po prosečnoj nabavnoj ceni</span></div><div class="kpi"><small>Najviše otpisano</small><b style="font-size:18px">${byItem[0]?esc(byItem[0].k):'—'}</b><span>${byItem[0]?money(byItem[0].amt)+' RSD':''}</span></div><div class="kpi"><small>Najčešći razlog</small><b style="font-size:18px">${byReason[0]?esc(byReason[0].k):'—'}</b></div></div>
+   <div class="kpis"><div class="kpi dark"><small>Otpisano u periodu</small><b>${rsd(tot)}</b><span>${L.length} stavki, po prosečnoj nabavnoj ceni</span></div><div class="kpi"><small>Najviše otpisano</small><b style="font-size:18px">${byItem[0]?esc(byItem[0].k):'—'}</b><span>${byItem[0]?money(byItem[0].amt)+' RSD':''}</span></div><div class="kpi"><small>Najčešći razlog</small><b style="font-size:18px">${byReason[0]?esc(byReason[0].k):'—'}</b></div><div class="kpi"><small>Topli obrok (zaposleni)</small><b>${rsd(tTot)}</b><span>vodi se odvojeno, nije u otpisu</span></div></div>
    <div class="grid2" style="align-items:start"><section class="card"><h3>Po namirnici</h3><table class="t"><thead><tr><th>Namirnica</th><th class="n">Puta</th><th class="n">RSD</th><th></th></tr></thead><tbody>${top(byItem)||'<tr><td colspan="4" class="empty">Nema otpisa.</td></tr>'}</tbody></table></section>
     <section class="card"><h3>Po razlogu</h3><table class="t"><thead><tr><th>Razlog</th><th class="n">Puta</th><th class="n">RSD</th><th></th></tr></thead><tbody>${top(byReason)}</tbody></table>
+     ${neu.length?`<h3>Neutrošeno po komponenti</h3><table class="t"><thead><tr><th>Komponenta</th><th class="n">Stavki</th><th class="n">RSD</th><th></th></tr></thead><tbody>${top(neu)}</tbody></table>`:''}
      <h3>Ko je otpisao</h3><table class="t"><thead><tr><th>Kuvar</th><th class="n">Puta</th><th class="n">RSD</th><th></th></tr></thead><tbody>${top(byWho)}</tbody></table></section></div>
+   ${LT.length?`<section class="card"><h3>Topli obrok — hrana za zaposlene</h3><div class="scroll"><table class="t"><thead><tr><th>Datum</th><th>Namirnica</th><th class="n">Količina</th><th>Komponenta</th><th class="n">RSD</th></tr></thead><tbody>${LT.slice().reverse().map(l=>`<tr class="click" data-doc="${l.doc.id}"><td>${fmtD(l.doc.doc_date)}</td><td><b>${esc((S.itemsById[l.item_id]||{}).name||l.name)}</b></td><td class="n">${fnum(l.qty,3)} ${esc(l.unit||'')}</td><td class="muted">${esc(l.reason||'')}</td><td class="n">${money(l.amount)}</td></tr>`).join('')}</tbody></table></div></section>`:''}
    <section class="card"><h3>Sve stavke</h3><div class="scroll"><table class="t"><thead><tr><th>Datum</th><th>Namirnica</th><th class="n">Količina</th><th>Razlog</th><th class="n">RSD</th></tr></thead><tbody>
     ${L.slice().reverse().map(l=>`<tr class="click" data-doc="${l.doc.id}"><td>${fmtD(l.doc.doc_date)}</td><td><b>${esc((S.itemsById[l.item_id]||{}).name||l.name)}</b></td><td class="n">${fnum(l.qty,3)} ${esc(l.unit||'')}</td><td class="muted">${esc(l.reason||'')}</td><td class="n">${money(l.amount)}</td></tr>`).join('')}</tbody></table></div></section></div>`;
   bindPeriod('ot-p',P,vOtpisi);
-  $('ot-csv').onclick=()=>csv(`otpis-${P.from}-${P.to}.csv`,[['Datum','Namirnica','Količina','Jedinica','Razlog','RSD']].concat(L.map(l=>[l.doc.doc_date,(S.itemsById[l.item_id]||{}).name||l.name,l.qty,l.unit,l.reason,l.amount])));
+  $('ot-csv').onclick=()=>csv(`otpis-${P.from}-${P.to}.csv`,[['Datum','Vrsta','Namirnica','Količina','Jedinica','Razlog','RSD']].concat(LA.map(l=>[l.doc.doc_date,isTopli(l)?'topli obrok':'otpis',(S.itemsById[l.item_id]||{}).name||l.name,l.qty,l.unit,l.reason,l.amount])));
 }
 async function vTroskovi(){
   const P=S.trP=S.trP||{from:monthStart(today()),to:today()};
@@ -807,7 +816,7 @@ async function fcDayModal(day){
 // PRENOS
 async function vPrenos(){
   const docs=await q(sb.from('inv_docs').select('*, inv_lines(*)').eq('status','proknjizen').is('transferred_at',null).order('doc_date').order('no'));
-  const done=await q(sb.from('inv_docs').select('id,no,kind,doc_date,supplier,transferred_at,transfer_note').not('transferred_at','is',null).order('transferred_at',{ascending:false}).limit(15));
+  const done=await q(sb.from('inv_docs').select('id,no,kind,doc_date,supplier,src_table,transferred_at,transfer_note').not('transferred_at','is',null).order('transferred_at',{ascending:false}).limit(15));
   S.sel=S.sel||new Set(); S.sel=new Set([...S.sel].filter(id=>docs.some(d=>d.id===id)));
   const noMain=new Set(); docs.forEach(d=>(d.inv_lines||[]).forEach(l=>{ if(l.kind==='roba'&&l.item_id&&!(S.itemsById[l.item_id]||{}).main_id) noMain.add((S.itemsById[l.item_id]||{}).name); }));
   $('main').innerHTML=`<div class="stack">${head('Glavni sistem','Prenos u glavni magacin','')}
@@ -815,8 +824,8 @@ async function vPrenos(){
    Dok Nikolini developeri ne daju API pristup, prenos radi Claude: označi dokumente, klikni „Pripremi za prenos” i javi Claude-u „prenesi magacin”. Kad prenese, dokumenti se ovde označe kao preneti.</div>
    ${noMain.size?`<div class="note warn">Ove namirnice nisu povezane sa glavnim sistemom i neće moći da se prenesu dok se ne dodaju tamo: ${[...noMain].map(esc).join(', ')}</div>`:''}
    <section class="card"><div class="spread"><h2>Čeka prenos (${docs.length})</h2><div class="row"><button class="btn ghost sm" type="button" id="pr-all">Označi sve</button><button class="btn" type="button" id="pr-prep" ${docs.length?'':'disabled'}>${ico('send')} Pripremi za prenos</button>${S.admin?`<button class="btn ghost" type="button" id="pr-mark">Označi kao preneto</button>`:''}</div></div>
-    ${docs.length?`<table class="t"><thead><tr><th></th><th>#</th><th>Datum</th><th>Vrsta</th><th>Dobavljač / opis</th><th class="n">Stavke</th><th class="n">Iznos</th></tr></thead><tbody>${docs.map(d=>`<tr><td><input type="checkbox" data-sel="${d.id}" ${S.sel.has(d.id)?'checked':''} style="width:18px;min-height:0"></td><td class="muted">${d.no}</td><td>${fmtD(d.doc_date)}</td><td><a href="#" data-doc="${d.id}"><b>${KSH[d.kind]}</b></a></td><td>${esc(d.supplier||d.note||'')}</td><td class="n">${(d.inv_lines||[]).length}</td><td class="n">${d.kind==='popis'?'':money((d.inv_lines||[]).reduce((a,l)=>a+Number(l.amount||0),0))}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sve proknjiženo je preneto.</div>'}</section>
-   <section class="card"><h3>Poslednji preneti</h3>${done.length?`<table class="t"><tbody>${done.map(d=>`<tr class="click" data-doc="${d.id}"><td class="muted">#${d.no}</td><td>${KSH[d.kind]} ${esc(d.supplier||'')}</td><td>${fmtD(d.doc_date)}</td><td class="muted">preneto ${fmtD(d.transferred_at.slice(0,10))} ${esc(d.transfer_note||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="muted">Još ništa nije preneto.</div>'}</section></div>`;
+    ${docs.length?`<table class="t"><thead><tr><th></th><th>#</th><th>Datum</th><th>Vrsta</th><th>Dobavljač / opis</th><th class="n">Stavke</th><th class="n">Iznos</th></tr></thead><tbody>${docs.map(d=>`<tr><td><input type="checkbox" data-sel="${d.id}" ${S.sel.has(d.id)?'checked':''} style="width:18px;min-height:0"></td><td class="muted">${d.no}</td><td>${fmtD(d.doc_date)}</td><td><a href="#" data-doc="${d.id}"><b>${dk(d)}</b></a></td><td>${esc(d.supplier||d.note||'')}</td><td class="n">${(d.inv_lines||[]).length}</td><td class="n">${d.kind==='popis'?'':money((d.inv_lines||[]).reduce((a,l)=>a+Number(l.amount||0),0))}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sve proknjiženo je preneto.</div>'}</section>
+   <section class="card"><h3>Poslednji preneti</h3>${done.length?`<table class="t"><tbody>${done.map(d=>`<tr class="click" data-doc="${d.id}"><td class="muted">#${d.no}</td><td>${dk(d)} ${esc(d.supplier||'')}</td><td>${fmtD(d.doc_date)}</td><td class="muted">preneto ${fmtD(d.transferred_at.slice(0,10))} ${esc(d.transfer_note||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="muted">Još ništa nije preneto.</div>'}</section></div>`;
   $('main').querySelectorAll('[data-sel]').forEach(c=>c.onchange=()=>{ c.checked?S.sel.add(c.dataset.sel):S.sel.delete(c.dataset.sel); });
   $('pr-all').onclick=()=>{ docs.forEach(d=>S.sel.add(d.id)); vPrenos(); };
   $('pr-prep').onclick=()=>{ const ids=S.sel.size?[...S.sel]:docs.map(d=>d.id); const pick=docs.filter(d=>ids.includes(d.id));

@@ -150,6 +150,11 @@ table.sch td button.tday{outline:2px solid var(--leaf)}
 .items .it.pl{grid-template-columns:1fr 84px 40px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
 .items .it.pl .nm{grid-column:1/-1}
 .items .it.pl:last-child{border-bottom:0;padding-bottom:0}
+.comp{border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.items .it.pu,.it.cg{display:grid;grid-template-columns:1fr 64px 1fr 36px;gap:6px;align-items:center;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.it.cg{grid-template-columns:1fr 78px;border-bottom:0;padding-bottom:0}
+.items .it.pu .nm,.it.cg .nm{grid-column:1/-1}
+.items .it.pu:last-child{border-bottom:0;padding-bottom:0}
 .li.off{opacity:.55}
 .daypick{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .daypick button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:6px 0;font-weight:700;font-size:12px;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
@@ -794,48 +799,81 @@ async function renderOtpis(){
   $('k-body').querySelectorAll('[data-wdel]').forEach(b=>b.onclick=async()=>{ if(!(await ask('Obrisati otpis?','Ovaj upis otpisa se briše.','Obriši',true))) return; try{ await q(sb.from('waste').delete().eq('id',b.dataset.wdel)); renderKuhinja(); }catch(err){ toast(errText(err),'bad'); } });
 }
 
-// --- realni proizvodni nalog ---
-function prNew(){ return {id:null,date:today(),meal:'rucak',used:[{name:'',qty:'',unit:'kg'}],got:[{name:'',qty:'',unit:'kg'}],note:''}; }
+// --- realni proizvodni nalog (po komponenti) ---
+const blankUse=()=>({name:'',qty:'',unit:'kg',otpad:''});
+const blankComp=()=>({name:'',qty:'',unit:'kg',neutroseno:'',topli:'',used:[blankUse()]});
+function prNew(){ return {id:null,date:today(),meal:'rucak',comps:[blankComp()],note:''}; }
+const q3=v=>v==null||v===''?'':String(v).replace('.',',');
+function prFromRow(r){
+  const it=r.production_items||[], got=it.filter(x=>x.kind==='dobijeno'), used=it.filter(x=>x.kind==='utroseno');
+  const u=x=>({name:x.name,qty:q3(x.qty),unit:x.unit,otpad:q3(x.otpad)});
+  let comps;
+  if(got.some(x=>x.grp!=null)){
+    comps=got.filter(x=>x.grp!=null).sort((a,b)=>a.grp-b.grp).map(g=>({name:g.name,qty:q3(g.qty),unit:g.unit,neutroseno:q3(g.neutroseno),topli:q3(g.topli),used:used.filter(x=>x.grp===g.grp).map(u)}));
+  } else { // stari nalog: sve namirnice idu uz prvu komponentu
+    comps=got.map((g,i)=>({name:g.name,qty:q3(g.qty),unit:g.unit,neutroseno:'',topli:'',used:i===0?used.map(u):[]}));
+  }
+  comps.forEach(c=>{ if(!c.used.length) c.used.push(blankUse()); });
+  return {id:r.id,date:r.work_date,meal:r.meal,comps:comps.length?comps:[blankComp()],note:r.note||''};
+}
 async function renderNalog(){
   if(!S.pr) S.pr=prNew();
   const p=S.pr, t=today();
   const rows=await q(sb.from('production').select('*, production_items(*)').gte('work_date',addDays(t,-6)).order('work_date',{ascending:false}).order('created_at',{ascending:false}));
-  const line=(k,it,i)=>`<div class="it pl"><input class="nm" list="${k==='got'?'p-comp':'p-ing'}" data-pi="${k}|${i}|name" value="${esc(it.name)}" placeholder="${k==='got'?'npr. Pire krompir':'npr. Krompir'}"><input data-pi="${k}|${i}|qty" inputmode="decimal" value="${esc(it.qty)}" placeholder="količina"><select data-pi="${k}|${i}|unit">${UNITS.map(u=>`<option ${it.unit===u?'selected':''}>${u}</option>`).join('')}</select><button class="xbtn" type="button" data-pix="${k}|${i}" aria-label="Ukloni">×</button></div>`;
+  const compNames=p.comps.map(c=>c.name.trim()).filter(Boolean);
+  const uline=(ci,it,i)=>`<div class="it pu"><input class="nm" list="p-ing" data-u="${ci}|${i}|name" value="${esc(it.name)}" placeholder="namirnica, npr. Krompir"><input data-u="${ci}|${i}|qty" inputmode="decimal" value="${esc(it.qty)}" placeholder="količina"><select data-u="${ci}|${i}|unit">${UNITS.map(x=>`<option ${it.unit===x?'selected':''}>${x}</option>`).join('')}</select><input data-u="${ci}|${i}|otpad" inputmode="decimal" value="${esc(it.otpad)}" placeholder="otpad ${esc(it.unit)}"><button class="xbtn" type="button" data-urm="${ci}|${i}" aria-label="Ukloni">×</button></div>`;
+  const comp=(c,ci)=>`<div class="comp"><div class="spread"><b style="color:var(--ink)">Komponenta ${ci+1}</b>${p.comps.length>1?`<button class="btn ghost sm" type="button" data-crm="${ci}">Ukloni</button>`:''}</div>
+     <div class="it cg"><input class="nm" list="p-comp" data-c="${ci}|name" value="${esc(c.name)}" placeholder="šta si napravio/la, npr. Pire krompir"><input data-c="${ci}|qty" inputmode="decimal" value="${esc(c.qty)}" placeholder="dobijeno"><select data-c="${ci}|unit">${UNITS.map(x=>`<option ${c.unit===x?'selected':''}>${x}</option>`).join('')}</select></div>
+     <div class="muted" style="font-size:13px">Namirnice: koliko je stvarno otišlo u komponentu (očišćeno). Otpad pri čišćenju upiši posebno. Ako koristiš drugu komponentu iz ovog naloga (npr. pečen losos u losos musu), upiši njeno ime.</div>
+     <div class="items stack" style="gap:6px">${c.used.map((it,i)=>uline(ci,it,i)).join('')}</div>
+     <button class="btn ghost sm" type="button" data-uadd="${ci}" style="align-self:flex-start">${ico('plus')} Dodaj namirnicu</button>
+     <div class="grid2"><label class="f">Neutrošeno – bačeno (${esc(c.unit)})<input data-c="${ci}|neutroseno" inputmode="decimal" value="${esc(c.neutroseno)}" placeholder="0"></label><label class="f">Topli obrok – pojeli zaposleni (${esc(c.unit)})<input data-c="${ci}|topli" inputmode="decimal" value="${esc(c.topli)}" placeholder="0"></label></div></div>`;
   let h=`<section class="card"><div class="spread"><h3>${p.id?'Izmena naloga':'Nov nalog'}</h3>${p.id?`<button class="btn ghost sm" type="button" id="p-new">Nov nalog</button>`:''}</div>
     <div class="grid2"><label class="f">Datum<input type="date" id="p-date" value="${p.date}"></label><label class="f">Obrok<select id="p-meal">${Object.entries(MEAL).map(([k,v])=>`<option value="${k}" ${p.meal===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
-    <div class="stack" style="gap:8px"><b style="color:var(--ink)">1. Šta si tačno utrošio/la</b><div class="muted">Namirnice i količine koje su stvarno otišle u pripremu.</div><div class="items stack" style="gap:6px">${p.used.map((it,i)=>line('used',it,i)).join('')}</div><button class="btn ghost sm" type="button" data-padd="used">${ico('plus')} Dodaj namirnicu</button></div>
-    <div class="stack" style="gap:8px"><b style="color:var(--ink)">2. Koliko si dobio/la</b><div class="muted">Gotove komponente na kraju, npr. pire krompir 12 kg.</div><div class="items stack" style="gap:6px">${p.got.map((it,i)=>line('got',it,i)).join('')}</div><button class="btn ghost sm" type="button" data-padd="got">${ico('plus')} Dodaj komponentu</button></div>
-    ${catList('p-ing','namirnica')}${catList('p-comp','komponenta')}
+    ${p.comps.map(comp).join('')}
+    <button class="btn ghost" type="button" id="p-cadd">${ico('plus')} Dodaj komponentu</button>
+    <datalist id="p-ing">${(S.cat||[]).filter(c=>c.kind==='namirnica').map(c=>`<option value="${esc(c.name)}">`).join('')}${compNames.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>${catList('p-comp','komponenta')}
+    <div class="note muted">Neutrošeno i topli obrok možeš da upišeš i kasnije, kad se zna koliko je ostalo — otvori nalog i klikni „Izmeni”. Posle 18 sati nalog menja samo šef kuhinje.</div>
     <label class="f">Napomena<textarea id="p-note" placeholder="opciono, npr. zamena sastojka">${esc(p.note)}</textarea></label>
     <label class="f">Potvrda: ime i prezime<input id="p-sign" placeholder="${esc(S.me.full_name)}" autocomplete="off"></label>
-    <button class="btn block" type="button" id="p-save">${ico('check')} Sačuvaj nalog</button>
-    <div class="note muted">Uskoro: učitavanje proizvodnog naloga iz PDF-a. Ti ćeš ispraviti samo ono što je drugačije.</div></section>`;
+    <button class="btn block" type="button" id="p-save">${ico('check')} Sačuvaj nalog</button></section>`;
   const byDay={}; rows.forEach(r=>(byDay[r.work_date]=byDay[r.work_date]||[]).push(r));
-  h+=`<section class="card"><h3>Nalozi, poslednjih 7 dana</h3>${Object.keys(byDay).length?Object.entries(byDay).map(([d,rs])=>`<div><div class="eyebrow" style="margin:6px 0">${DAYS[dow(d)]}, ${fmtD(d)}</div>${rs.map(r=>{ const got=r.production_items.filter(x=>x.kind==='dobijeno'), used=r.production_items.filter(x=>x.kind==='utroseno');
+  const fx=(x,u)=>`${fnum(x,3)} ${esc(u)}`;
+  const show=r=>{ const P=prFromRow(r);
+    return P.comps.filter(c=>c.name).map(c=>{ const extra=[num(c.neutroseno)?`neutrošeno ${fx(num(c.neutroseno),c.unit)}`:'',num(c.topli)?`topli obrok ${fx(num(c.topli),c.unit)}`:''].filter(Boolean).join(' · ');
+      return `<div style="font-size:14px;margin-top:4px"><b>${esc(c.name)} ${fx(num(c.qty),c.unit)}</b>${extra?` <span class="muted">(${extra})</span>`:''}<div class="muted">${c.used.filter(u=>u.name).map(u=>`${esc(u.name)} ${fx(num(u.qty),u.unit)}${num(u.otpad)?` + otpad ${fx(num(u.otpad),u.unit)}`:''}`).join(', ')}</div></div>`; }).join(''); };
+  h+=`<section class="card"><h3>Nalozi, poslednjih 7 dana</h3>${Object.keys(byDay).length?Object.entries(byDay).map(([d,rs])=>`<div><div class="eyebrow" style="margin:6px 0">${DAYS[dow(d)]}, ${fmtD(d)}</div>${rs.map(r=>{
       const can=S.sef||(r.created_by===S.uid&&Date.now()-new Date(r.created_at)<18*3600e3);
       return `<div class="note" style="margin-bottom:8px"><div class="spread"><b>${MEAL[r.meal]}</b><span class="muted" style="font-size:13px">${esc(r.signed_name)}</span></div>
-        <div style="font-size:14px;margin-top:4px"><b>Dobijeno:</b> ${got.map(x=>`${esc(x.name)} ${fnum(x.qty,3)} ${esc(x.unit)}`).join(', ')}</div>
-        <div style="font-size:14px"><b>Utrošeno:</b> ${used.map(x=>`${esc(x.name)} ${fnum(x.qty,3)} ${esc(x.unit)}`).join(', ')}</div>${r.note?`<div class="muted">${esc(r.note)}</div>`:''}
+        ${show(r)}${r.note?`<div class="muted">${esc(r.note)}</div>`:''}
         ${can?`<button class="btn ghost sm" type="button" data-pedit="${r.id}" style="margin-top:6px">Izmeni</button>`:''}</div>`; }).join('')}</div>`).join(''):'<div class="muted">Nema naloga.</div>'}</section>`;
   $('k-body').innerHTML=h;
   S.prRows=rows;
 }
 function prSync(){ const p=S.pr; if(!p||!$('p-date')) return; p.date=$('p-date').value; p.meal=$('p-meal').value; p.note=$('p-note').value;
-  document.querySelectorAll('[data-pi]').forEach(el=>{ const [k,i,f]=el.dataset.pi.split('|'); p[k][i][f]=el.value; }); }
+  document.querySelectorAll('[data-c]').forEach(el=>{ const [ci,f]=el.dataset.c.split('|'); p.comps[ci][f]=el.value; });
+  document.querySelectorAll('[data-u]').forEach(el=>{ const [ci,i,f]=el.dataset.u.split('|'); p.comps[ci].used[i][f]=el.value; }); }
+$('v-kuhinja').addEventListener('change',e=>{ if(S.kTab!=='nalog') return; if(e.target.matches('select[data-c],select[data-u],input[data-c$="|name"]')){ prSync(); renderNalog(); } });
 $('v-kuhinja').addEventListener('click',async e=>{
   if(S.kTab!=='nalog') return; const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.padd){ prSync(); S.pr[b.dataset.padd].push({name:'',qty:'',unit:'kg'}); renderNalog(); }
-  if(b.dataset.pix){ prSync(); const [k,i]=b.dataset.pix.split('|'); S.pr[k].splice(Number(i),1); if(!S.pr[k].length) S.pr[k].push({name:'',qty:'',unit:'kg'}); renderNalog(); }
+  if(b.dataset.uadd){ prSync(); S.pr.comps[b.dataset.uadd].used.push(blankUse()); renderNalog(); }
+  if(b.dataset.urm){ prSync(); const [ci,i]=b.dataset.urm.split('|'); const c=S.pr.comps[ci]; c.used.splice(Number(i),1); if(!c.used.length) c.used.push(blankUse()); renderNalog(); }
+  if(b.id==='p-cadd'){ prSync(); S.pr.comps.push(blankComp()); renderNalog(); }
+  if(b.dataset.crm){ prSync(); S.pr.comps.splice(Number(b.dataset.crm),1); if(!S.pr.comps.length) S.pr.comps.push(blankComp()); renderNalog(); }
   if(b.id==='p-new'){ S.pr=prNew(); renderNalog(); }
-  if(b.dataset.pedit){ const r=S.prRows.find(x=>x.id===b.dataset.pedit); const m=k=>r.production_items.filter(x=>x.kind===k).map(x=>({name:x.name,qty:String(x.qty).replace('.',','),unit:x.unit}));
-    S.pr={id:r.id,date:r.work_date,meal:r.meal,used:m('utroseno'),got:m('dobijeno'),note:r.note||''}; renderNalog(); window.scrollTo(0,0); }
+  if(b.dataset.pedit){ const r=S.prRows.find(x=>x.id===b.dataset.pedit); S.pr=prFromRow(r); renderNalog(); window.scrollTo(0,0); }
   if(b.id==='p-save'){ prSync(); const p=S.pr, sign=$('p-sign').value.trim();
-    const clean=a=>a.filter(x=>x.name.trim()||x.qty).map(x=>({name:x.name.trim(),qty:num(x.qty),unit:x.unit}));
-    const used=clean(p.used), got=clean(p.got);
-    if(used.some(x=>!x.name||x.qty==null)||got.some(x=>!x.name||x.qty==null)){ toast('Svaki red mora imati naziv i količinu.','bad'); return; }
-    if(!used.length){ toast('Upiši bar jednu utrošenu namirnicu.','bad'); return; } if(!got.length){ toast('Upiši koliko si dobio/la.','bad'); return; }
+    const comps=p.comps.filter(c=>c.name.trim()||num(c.qty)!=null||c.used.some(u=>u.name.trim()||num(u.qty)!=null)).map(c=>({name:c.name.trim(),qty:num(c.qty),unit:c.unit,neutroseno:num(c.neutroseno),topli:num(c.topli),
+      used:c.used.filter(u=>u.name.trim()||num(u.qty)!=null||num(u.otpad)!=null).map(u=>({name:u.name.trim(),qty:num(u.qty),unit:u.unit,otpad:num(u.otpad)}))}));
+    if(!comps.length){ toast('Upiši bar jednu komponentu.','bad'); return; }
+    for(const c of comps){
+      if(!c.name||!c.qty){ toast('Svaka komponenta mora imati naziv i koliko je dobijeno.','bad'); return; }
+      if(!c.used.length||c.used.some(u=>!u.name||u.qty==null)){ toast(`Upiši namirnice i količine za: ${c.name}.`,'bad'); return; }
+      if([c.neutroseno,c.topli,...c.used.map(u=>u.otpad)].some(x=>x!=null&&x<0)){ toast('Količine ne mogu biti negativne.','bad'); return; }
+      if((c.neutroseno||0)+(c.topli||0)>c.qty){ toast(`Neutrošeno i topli obrok su veći od dobijenog: ${c.name}.`,'bad'); return; }
+    }
     if(sign.split(/\s+/).length<2){ toast('Potvrdi imenom i prezimenom.','bad'); return; }
-    b.disabled=true; try{ await rpc('production_save',{p_id:p.id,p_date:p.date,p_meal:p.meal,p_used:used,p_got:got,p_note:p.note,p_signed:sign}); S.pr=null; toast('Nalog je sačuvan.','good'); renderKuhinja(); }catch(err){ b.disabled=false; toast(errText(err),'bad'); } }
+    b.disabled=true; try{ await rpc('production_save2',{p_id:p.id,p_date:p.date,p_meal:p.meal,p_comps:comps,p_note:p.note,p_signed:sign}); S.pr=null; toast('Nalog je sačuvan.','good'); renderKuhinja(); }catch(err){ b.disabled=false; toast(errText(err),'bad'); } }
 });
 
 // =====================================================================
