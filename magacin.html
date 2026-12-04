@@ -732,11 +732,13 @@ const SLOT={dorucak:'Doručak',uzina:'Užina',rucak:'Ručak',vecera:'Večera'};
 const pct = v => v==null?'—':Number(v).toLocaleString('sr-Latn',{maximumFractionDigits:1})+' %';
 async function vFoodcost(){
   const P=S.fcP=S.fcP||{from:addDays(today(),-6),to:today()};
-  const [D,set,rules]=await Promise.all([
+  const [DA,set,rules]=await Promise.all([
     rpc('fc_days',{p_from:P.from,p_to:P.to}),
-    q(sb.from('settings').select('fc_prep_offset,fc_vat_sale').eq('id',1)),
+    q(sb.from('settings').select('fc_prep_offset,fc_vat_sale,fc_start').eq('id',1)),
     q(sb.from('fc_pack_rules').select('*').order('scope').order('slot').order('size'))]);
   const st=set[0]||{fc_prep_offset:1,fc_vat_sale:10};
+  const fcStart=st.fc_start||'2026-12-03';
+  const D=DA.filter(d=>(d.prep_day||d.day)>=fcStart), skipped=DA.length-D.length;
   const sum=k=>D.reduce((a,d)=>a+Number(d[k]||0),0);
   const rev=sum('revenue_net'), food=sum('food'), waste=sum('waste'), pack=sum('pack'), cost=sum('cost'), prof=sum('profit');
   const cust=sum('customers'), days=D.filter(d=>d.customers>0).length;
@@ -744,6 +746,7 @@ async function vFoodcost(){
   const fp=rev>0?(food+waste)/rev*100:null;
   const packItems=S.items.filter(i=>i.active && i.grp==='ambalaza');
   $('main').innerHTML=`<div class="stack">${head('Izveštaji','Food cost i profit',`<button class="btn ghost" type="button" id="fc-csv">${ico('dl')} CSV</button>`)}${periodBar('fc-p',P)}
+   <div class="note">Food cost se meri od proizvodnog naloga ${fmtD(fcStart)} — dani pre toga se ne računaju${skipped?` (u ovom periodu izostavljeno: ${skipped} ${skipped===1?'dan':'dana'})`:''}.</div>
    ${missing?`<div class="note warn">Za ${missing} ${missing===1?'dan':'dana'} u periodu još nisu uvezeni korisnici iz nutribox.dev. Uvoz radi Claude svako veče.</div>`:''}
    ${noFood?`<div class="note warn">Za ${noFood} ${noFood===1?'dan':'dana'} sa korisnicima nema proknjiženog utroška (proizvodnog naloga). Dok kuvari ne popune nalog i ti ga ne proknjižiš, food cost tog dana je 0.</div>`:''}
    <div class="kpis">
@@ -771,7 +774,8 @@ async function vFoodcost(){
     <div class="muted">• <b>Prihod</b>: uplata korisnika iz nutribox.dev podeljena na broj osoba i dana paketa, pa umanjena za PDV od <input type="number" id="fc-vat" value="${st.fc_vat_sale}" style="width:70px;display:inline-block;min-height:30px"> %.<br>
      • <b>Hrana</b>: proknjiženi utrošak iz proizvodnih naloga, a <b>otpis</b> proknjiženi otpis — sa dana pripreme. Nalog od dana D−<input type="number" id="fc-off" value="${st.fc_prep_offset}" min="0" max="3" style="width:60px;display:inline-block;min-height:30px"> hrani dostavu dana D.<br>
      • Trošak hrane i otpisa deli se na korisnike po veličini paketa (XS 1300 · S 1600 · M 2000 · L 2600 · XL 3000 kcal) i broju obroka.<br>
-     • <b>Ambalaža</b>: po pravilima iznad. Dostava i plate nisu uračunati.</div>
+     • <b>Ambalaža</b>: po pravilima iznad. Dostava i plate nisu uračunati.<br>
+     • Food cost se meri od naloga od <input type="date" id="fc-start" value="${fcStart}" style="width:170px;display:inline-block;min-height:30px"> — dostave pre toga se ne računaju.</div>
     <div class="row"><button class="btn sm" type="button" id="fc-sv">Sačuvaj podešavanja</button></div></section></div>`;
   bindPeriod('fc-p',P,vFoodcost);
   rules.forEach(r=>{ rpc('fc_unit_price',{p_item:r.item_id}).then(v=>{ document.querySelectorAll(`[data-price="${r.item_id}"]`).forEach(td=>td.textContent=money(v)); }).catch(()=>{}); });
@@ -779,7 +783,7 @@ async function vFoodcost(){
   $('main').querySelectorAll('[data-fcdel]').forEach(b=>b.onclick=async()=>{ if(!await ask('Obriši pravilo?','Ambalaža iz ovog pravila više se neće računati.','Obriši',true)) return;
     try{ await q(sb.from('fc_pack_rules').delete().eq('id',b.dataset.fcdel)); toast('Obrisano.','good'); vFoodcost(); }catch(e){ toast(errText(e),'bad'); } });
   $('fc-add').onclick=()=>fcRuleModal(packItems);
-  $('fc-sv').onclick=async()=>{ try{ await q(sb.from('settings').update({fc_vat_sale:Number($('fc-vat').value||10),fc_prep_offset:Number($('fc-off').value||0)}).eq('id',1)); toast('Sačuvano.','good'); vFoodcost(); }catch(e){ toast(errText(e),'bad'); } };
+  $('fc-sv').onclick=async()=>{ try{ await q(sb.from('settings').update({fc_vat_sale:Number($('fc-vat').value||10),fc_prep_offset:Number($('fc-off').value||0),fc_start:$('fc-start').value||null}).eq('id',1)); toast('Sačuvano.','good'); vFoodcost(); }catch(e){ toast(errText(e),'bad'); } };
   $('fc-pdb').onclick=async()=>{ try{ const id=await rpc('fc_pack_draft',{p_day:$('fc-pd').value}); toast('Nacrt utroška ambalaže je spreman. Pregledaj i proknjiži ga.','good'); await loadCounts(); openDoc(id); }catch(e){ toast(errText(e),'bad'); } };
   $('fc-csv').onclick=()=>csv(`food-cost-${P.from}-${P.to}.csv`,[['Dan dostave','Dan pripreme','Korisnika','Obroka','Prihod sa PDV','Prihod bez PDV','Hrana','Otpis','Ambalaža','Profit','Food cost %']].concat(D.map(d=>[d.day,d.prep_day,d.customers,d.meals,d.revenue,d.revenue_net,d.food,d.waste,d.pack,d.profit,d.food_pct])));
 }
